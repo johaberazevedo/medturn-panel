@@ -298,8 +298,9 @@
 }
 
 .explorer { margin-top: clamp(1.15rem, 3vw, 2.4rem); }
-.controls { margin-bottom: .55rem; }
-.tabs { display: flex; flex-wrap: wrap; gap: .1rem clamp(.65rem, 2vw, 1.55rem); border-bottom: 1px solid #9fbbad; }
+.controls { margin-bottom: .25rem; }
+.tabHint { margin-bottom: .45rem; color: var(--muted); font-size: .87rem; line-height: 1.45; }
+.tabs { display: flex; flex-wrap: wrap; gap: .1rem clamp(.25rem, 1vw, .7rem); border-bottom: 1px solid #9fbbad; }
 
 .tabs button,
 .expand,
@@ -319,11 +320,16 @@
 .tabs button {
   color: #375c51;
   border-bottom: 2px solid transparent;
-  padding-inline: .08rem;
+  border-radius: .3rem .3rem 0 0;
+  padding-inline: clamp(.5rem, 1.3vw, .9rem);
 }
-.tabs button[aria-selected="true"] { color: #075847; border-color: #0f766e; }
-.tabs button:hover, .inlineAction:hover { color: #0b6156; }
-.tabs button:focus-visible, .expand:focus-visible, .inlineAction:focus-visible, .panelAction:focus-visible,
+.tabs button[aria-selected="true"] { color: #075847; border-color: #0f766e; background: #d3e8dd; }
+@media (hover: hover) {
+  .tabs button[aria-selected="false"]:hover { color: #0b6156; background: #e0eee5; }
+}
+.tabs button:focus-visible { outline: 2px solid #0b6156; outline-offset: -4px; }
+.inlineAction:hover { color: #0b6156; }
+.expand:focus-visible, .inlineAction:focus-visible, .panelAction:focus-visible,
 .explorer [role="tabpanel"]:focus-visible, .dialog button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;

@@ -110,13 +110,13 @@ const plans = [
   {
     id: "essencial",
     name: "Essencial",
-    price: "1.500,00",
+    price: "1.190",
     scope: "Para uma unidade operacional",
-    limit: "Até 100 usuários cadastrados",
+    limit: "Até 100 profissionais",
     value: "Organize a escala e a rotina da coordenação de um serviço.",
     features: [
       "1 unidade operacional",
-      "Até 100 usuários cadastrados",
+      "Até 100 profissionais",
       "Escala digital centralizada",
       "Trocas com aprovação",
       "Disponibilidade médica",
@@ -129,14 +129,16 @@ const plans = [
   {
     id: "multiunidade",
     name: "Multiunidade",
-    price: "4.000,00",
-    scope: "Para até três unidades operacionais",
-    limit: "Até 100 usuários por unidade",
+    price: "2.190",
+    priceFrom: true,
+    scope: "De duas a cinco unidades operacionais",
+    limit: "Até 100 profissionais por unidade",
     value: "Conecte diferentes serviços e amplie a visibilidade da coordenação.",
     recommended: true,
     features: [
-      "Até 3 unidades operacionais",
-      "Até 100 usuários por unidade",
+      "De duas a cinco unidades operacionais",
+      "Até 100 profissionais por unidade",
+      "Condições comerciais progressivas conforme o número de unidades contratadas",
       "Tudo do plano Essencial",
       "Controle por unidade operacional",
       "Pendências multiunidade",
@@ -149,10 +151,10 @@ const plans = [
     name: "Enterprise",
     price: null,
     scope: "Para grupos médicos e redes",
-    limit: "Mais de 3 unidades ou necessidades específicas",
+    limit: "Seis ou mais unidades operacionais ou operações com necessidades específicas",
     value: "Uma estrutura comercial personalizada para operações maiores e expansão institucional.",
     features: [
-      "Mais de 3 unidades ou necessidades específicas",
+      "Seis ou mais unidades operacionais ou operações com necessidades específicas",
       "Limites de usuários personalizados",
       "Condições comerciais por volume",
       "Implantação acompanhada",
@@ -421,7 +423,7 @@ export default function MedTurnVitrine() {
                         <figcaption><strong>Relatório por médico</strong><span>Exemplo fictício · Hospital A · dezembro</span></figcaption>
                         <table>
                           <thead><tr><th scope="col">Médico</th><th scope="col">Semana</th><th scope="col">FDS</th><th scope="col">Feriado</th><th scope="col">Total</th></tr></thead>
-                          <tbody><tr><th scope="row">Médica 014</th><td>1,0 (1,0)</td><td>0</td><td>0</td><td>1,0</td></tr></tbody>
+                          <tbody><tr><th scope="row">Dra. Marina Vale</th><td>1,0 (1,0)</td><td>0</td><td>0</td><td>1,0</td></tr></tbody>
                         </table>
                         <p>A chefia aparece entre parênteses na categoria correspondente.</p>
                       </figure>
@@ -516,8 +518,13 @@ export default function MedTurnVitrine() {
                   <div className={styles.planHead}>
                     <h3>{plan.name}</h3>
                     {plan.recommended && <span className={styles.recommended}>Pacote recomendado</span>}
-                    <p className={styles.price}>
-                      {plan.price ? <><small>R$</small> {plan.price} <small>/mês</small></> : "Sob proposta"}
+                    <p className={plan.priceFrom ? `${styles.price} ${styles.priceFrom}` : styles.price}>
+                      {plan.price ? (
+                        <>
+                          {plan.priceFrom && <><small>A partir de</small>{" "}</>}
+                          <span><small>R$</small> {plan.price} <small>/mês</small></span>
+                        </>
+                      ) : "Sob proposta"}
                     </p>
                     <p className={styles.scope}>{plan.scope}</p>
                     <p className={styles.limit}>{plan.limit}</p>
@@ -539,7 +546,7 @@ export default function MedTurnVitrine() {
               ))}
               <Link href={commercialHref} className={styles.textLink}>Solicitar proposta <ArrowUpRight size={16} aria-hidden="true" /></Link>
             </div>
-            <p className={styles.commercialNote}>Planos a partir de R$ 1.500 mensais, com condições especiais para grupos médicos, múltiplas unidades e contratos anuais.</p>
+            <p className={styles.commercialNote}>Planos a partir de R$ 1.190 mensais, com condições especiais para grupos médicos, múltiplas unidades e contratos anuais.</p>
           </div>
         </section>
 

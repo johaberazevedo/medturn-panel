@@ -31,7 +31,7 @@ const hospitals = [
 ];
 
 const conflict = {
-  doctor: "Médica 014",
+  doctor: "Dra. Marina Vale",
   date: "2026-12-08",
   label: "Terça-feira, 8 de dezembro",
   shift: "Noite",
@@ -556,7 +556,14 @@ function CoordinationPanel({ active, setActive }: { active: View; setActive: (vi
 
         <div className={styles.explorer}>
           <div className={styles.controls}>
-            <div className={styles.tabs} ref={tabList} role="tablist" aria-label="Visualizações do painel">
+            <p className={styles.tabHint} id={id + "-tab-hint"}>Escolha uma aba para testar o painel.</p>
+            <div
+              className={styles.tabs}
+              ref={tabList}
+              role="tablist"
+              aria-label="Visualizações do painel"
+              aria-describedby={id + "-tab-hint"}
+            >
               {views.map((view, index) => (
                 <button
                   key={view.id}
