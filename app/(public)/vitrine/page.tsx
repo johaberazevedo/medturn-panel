@@ -19,7 +19,6 @@ import {
   ClipboardList,
   MessageSquareText,
   RefreshCw,
-  MapPin,
   MonitorSmartphone,
   type LucideIcon,
 } from "lucide-react";
@@ -58,7 +57,7 @@ function SectionHeading({
         </p>
       ) : null}
 
-      <h2 className="mt-4 text-3xl font-black leading-tight tracking-tight text-[#10201E] md:text-5xl">
+      <h2 tabIndex={-1} className="mt-4 text-3xl font-black leading-tight tracking-tight text-[#10201E] md:text-5xl">
         {title}
       </h2>
 
@@ -121,29 +120,6 @@ function FeatureCard({
       <p className="relative z-10 mt-3 text-sm leading-relaxed text-[#5F706D]">
         {desc}
       </p>
-    </div>
-  );
-}
-
-function ResultItem({
-  title,
-  desc,
-}: {
-  title: string;
-  desc: string;
-}) {
-  return (
-    <div className="flex gap-4 rounded-[30px] border border-[#D7E8E3] bg-white px-5 py-5 shadow-[0_16px_45px_-38px_rgba(15,118,110,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-[#0F766E]/25">
-      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E0FDF8] text-[#0F766E]">
-        <CheckCircle2 size={17} strokeWidth={2.4} />
-      </div>
-
-      <div>
-        <h3 className="text-[19px] font-bold leading-snug text-[#10201E]">
-          {title}
-        </h3>
-        <p className="mt-2 text-[15px] leading-7 text-[#5F706D]">{desc}</p>
-      </div>
     </div>
   );
 }
@@ -272,7 +248,7 @@ function DashboardMock() {
                 Hospital São Lucas
               </h3>
               <p className="mt-1 text-[10px] font-semibold text-[#5F706D]">
-                Logado como: Coordenação
+                Perfil: Coordenação
               </p>
             </div>
           </div>
@@ -399,7 +375,7 @@ function DashboardMock() {
                     Prioridade agora
                   </p>
                   <h3 className="mt-1 text-lg font-black tracking-tight text-[#10201E]">
-                    2 conflito(s) detectado(s)
+                    2 conflitos detectados
                   </h3>
                   <p className="mt-1 text-xs text-[#5F706D]">
                     Possível sobreposição de plantões no próximo mês.
@@ -572,7 +548,7 @@ function DashboardMock() {
               </h3>
 
               <p className="mt-1.5 text-[10px] leading-relaxed text-[#5F706D]">
-                Trocas aceitas por outro médico aguardando confirmação.
+                Trocas de plantão aguardando aprovação da coordenação.
               </p>
 
               <div className="mt-3 rounded-3xl border border-[#0F766E]/10 bg-white px-3 py-2.5 text-[10px]">
@@ -627,135 +603,224 @@ export default function MedTurnVitrine() {
   const [isScrolled, setIsScrolled] = useState(false);
   const heroScope = useRef<HTMLElement>(null);
   const painScope = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
+  const desktopNavRef = useRef<HTMLElement>(null);
 
-useEffect(() => {
-  const handleScroll = () => {
-    const heroBottom = heroScope.current?.offsetHeight ?? 0;
-
-    setIsScrolled(window.scrollY >= heroBottom - 88);
-  };
-
-  handleScroll();
-
-  window.addEventListener("scroll", handleScroll, { passive: true });
-  window.addEventListener("resize", handleScroll);
-
-  return () => {
-    window.removeEventListener("scroll", handleScroll);
-    window.removeEventListener("resize", handleScroll);
-  };
-}, []);
+  const commercialHref = "/solicitar-implantacao";
 
   const navLinks = [
-    { href: "#problema", label: "O problema" },
     { href: "#solucao", label: "Solução" },
-    { href: "#operacao", label: "Operação" },
+    { href: "#multihospital", label: "Grupos médicos" },
     { href: "#ecossistema", label: "Ecossistema" },
     { href: "#implantacao", label: "Implantação" },
     { href: "#precos", label: "Planos" },
   ];
 
-  useGSAP(
-  () => {
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+  const hospitals = [
+    {
+      name: "Hospital Geral de Vitória da Conquista",
+      src: "/brand/logo-hgvc2.png",
+      width: 320,
+      height: 110,
+    },
+    {
+      name: "Hospital Afrânio Peixoto",
+      src: "/brand/logo-afranio-peixoto2.png",
+      width: 546,
+      height: 182,
+    },
+    {
+      name: "Hospital Municipal Esaú Matos",
+      src: "/brand/logo-esau-matos.png",
+      width: 285,
+      height: 98,
+    },
+  ];
 
-    if (reduceMotion) {
-      gsap.set(
-        ".vitrine-hero-kicker, .vitrine-hero-word, .vitrine-hero-copy, .vitrine-hero-actions, .vitrine-hero-proof, .vitrine-hero-video",
-        { autoAlpha: 1, y: 0, scale: 1 }
-      );
+  useEffect(() => {
+    const handleScroll = () => {
+      const bottom =
+        heroScope.current?.getBoundingClientRect().bottom ?? 0;
 
-      return;
-    }
+      setIsScrolled(bottom <= 88);
+    };
 
-    gsap.set(".vitrine-hero-video", { scale: 1.025, autoAlpha: 0.9 });
-    gsap.set(".vitrine-hero-tension", { autoAlpha: 1 });
-    gsap.set(
-      ".vitrine-hero-kicker, .vitrine-hero-word, .vitrine-hero-copy, .vitrine-hero-actions, .vitrine-hero-proof",
-      { autoAlpha: 0, y: 16 }
-    );
+    handleScroll();
 
-    const timeline = gsap.timeline({
-      defaults: { ease: "power3.out" },
-      delay: 0.08,
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
     });
 
-    timeline
-      .to(".vitrine-hero-video", {
-        autoAlpha: 1,
-        scale: 1,
-        duration: 0.55,
-        ease: "expo.out",
-      })
-      .to(
-        ".vitrine-hero-tension",
-        {
-          autoAlpha: 0,
-          duration: 0.25,
-          ease: "power3.out",
-        },
-        "-=0.25"
-      )
-      .to(
-        ".vitrine-hero-kicker",
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.38,
-        },
-        "-=0.05"
-      )
-      .to(
-        ".vitrine-hero-word",
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.5,
-          stagger: 0.07,
-          ease: "power3.out",
-        },
-        "-=0.02"
-      )
-      .to(
-        ".vitrine-hero-copy, .vitrine-hero-actions, .vitrine-hero-proof",
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.42,
-          stagger: 0.08,
-          ease: "power3.out",
-        },
-        "-=0.18"
-      );
+    window.addEventListener("resize", handleScroll);
 
     return () => {
-      timeline.kill();
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
     };
-  },
-  { scope: heroScope }
-);
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+
+    const updateMotion = () => {
+      const video = videoRef.current;
+
+      if (!video) return;
+
+      if (media.matches) {
+        video.pause();
+      } else {
+        void video.play().catch(() => {});
+      }
+    };
+
+    updateMotion();
+
+    media.addEventListener("change", updateMotion);
+
+    return () => {
+      media.removeEventListener("change", updateMotion);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const desktop = window.matchMedia("(min-width: 64rem)");
+
+    document.body.style.overflow = "hidden";
+
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
+    const handleBreakpoint = () => {
+      if (!desktop.matches) return;
+
+      const focused = document.activeElement;
+      if (
+        focused === menuButtonRef.current ||
+        mobileNavRef.current?.contains(focused)
+      ) {
+        desktopNavRef.current?.querySelector("a")?.focus();
+      }
+
+      setIsMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKey);
+    desktop.addEventListener("change", handleBreakpoint);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKey);
+      desktop.removeEventListener("change", handleBreakpoint);
+    };
+  }, [isMenuOpen]);
 
   useGSAP(
     () => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        gsap.set(".vitrine-pain-item", { autoAlpha: 1, y: 0 });
+      const motion = gsap.matchMedia(heroScope.current ?? undefined);
+
+      motion.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.set(".vitrine-hero-video", { scale: 1.025, autoAlpha: 0.9 });
+        gsap.set(".vitrine-hero-tension", { autoAlpha: 1 });
+        gsap.set(
+          ".vitrine-hero-kicker, .vitrine-hero-word, .vitrine-hero-copy, .vitrine-hero-actions, .vitrine-hero-proof",
+          { autoAlpha: 0, y: 16 }
+        );
+
+        const timeline = gsap.timeline({
+          defaults: { ease: "power3.out" },
+          delay: 0.08,
+        });
+
+        timeline
+          .to(".vitrine-hero-video", {
+            autoAlpha: 1,
+            scale: 1,
+            duration: 0.55,
+            ease: "expo.out",
+          })
+          .to(
+            ".vitrine-hero-tension",
+            {
+              autoAlpha: 0,
+              duration: 0.25,
+              ease: "power3.out",
+            },
+            "-=0.25"
+          )
+          .to(
+            ".vitrine-hero-kicker",
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.38,
+            },
+            "-=0.05"
+          )
+          .to(
+            ".vitrine-hero-word",
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.5,
+              stagger: 0.07,
+              ease: "power3.out",
+            },
+            "-=0.02"
+          )
+          .to(
+            ".vitrine-hero-copy, .vitrine-hero-actions, .vitrine-hero-proof",
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.42,
+              stagger: 0.08,
+              ease: "power3.out",
+            },
+            "-=0.18"
+          );
+      });
+
+      return () => motion.revert();
+    },
+    { scope: heroScope }
+  );
+
+  useGSAP(
+    () => {
+      if (
+        window.matchMedia("(prefers-reduced-motion: reduce)")
+          .matches
+      ) {
         return;
       }
 
       gsap.fromTo(
         ".vitrine-pain-item",
-        { autoAlpha: 0, y: 14 },
+        {
+          autoAlpha: 0,
+          y: 16,
+        },
         {
           autoAlpha: 1,
           y: 0,
-          duration: 0.42,
-          stagger: 0.07,
+          duration: 0.45,
+          stagger: 0.08,
           ease: "power3.out",
           scrollTrigger: {
             trigger: painScope.current,
-            start: "top 72%",
+            start: "top 78%",
             once: true,
           },
         }
@@ -766,99 +831,121 @@ useEffect(() => {
 
   return (
     <div className="min-h-screen bg-[#F6FBF9] text-[#10201E] selection:bg-[#14B8A6]/20 selection:text-[#10201E]">
-<header
-  className={`fixed top-0 z-[100] w-full border-b transition-colors duration-300 ${
-    isMenuOpen
-      ? "border-[#D7E8E3] bg-[#F6FBF9]"
-      : isScrolled
-      ? "border-[#D7E8E3]/55 bg-[#F6FBF9]/58 backdrop-blur-md"
-      : "border-white/10 bg-white/[0.03] backdrop-blur-sm"
-  }`}
->
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-<Link
-  href="/"
-  className={`flex items-center gap-3 transition-opacity hover:opacity-90 ${
-    isMenuOpen || isScrolled ? "text-[#10201E]" : "text-white"
-  }`}
->
-  <Image
-    src="/medturn-logo-transparent.png"
-    alt="MedTurn"
-    width={52}
-    height={52}
-    className="h-12 w-12 object-contain"
-    priority
-  />
 
-  <div className="flex flex-col leading-none">
-<span
-  className={`text-xl font-black tracking-tighter ${
-    isMenuOpen || isScrolled ? "text-[#10201E]" : "text-white"
-  }`}
->
-  MED
-  <span
-    className={isMenuOpen || isScrolled ? "text-[#0F766E]" : "text-[#7DE8D4]"}
-  >
-    TURN
-  </span>
-</span>
+      {/* NAVEGAÇÃO */}
 
-<span
-  className={`mt-1 hidden text-[10px] font-bold uppercase tracking-[0.18em] sm:block ${
-    isMenuOpen || isScrolled ? "text-[#5F706D]" : "text-white/55"
-  }`}
->
-  Gestão inteligente de plantões
-</span>
-  </div>
-</Link>
+      <header
+        className={`fixed inset-x-0 top-0 z-[100] border-b transition-colors duration-300 ${
+          isMenuOpen
+            ? "border-[#D7E8E3] bg-[#F6FBF9]"
+            : isScrolled
+              ? "border-[#D7E8E3]/55 bg-[#F6FBF9]/58 backdrop-blur-md"
+              : "border-white/10 bg-white/[0.03] backdrop-blur-sm"
+        }`}
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-3 transition-opacity hover:opacity-90"
+          >
+            <Image
+              src="/medturn-logo-transparent.png"
+              alt="MedTurn"
+              width={52}
+              height={52}
+              className="h-12 w-12 object-contain"
+              priority
+            />
+
+            <div className="flex flex-col leading-none">
+              <span
+                className={`text-xl font-black tracking-tighter ${
+                  isMenuOpen || isScrolled
+                    ? "text-[#10201E]"
+                    : "text-white"
+                }`}
+              >
+                MED
+                <span
+                  className={
+                    isMenuOpen || isScrolled
+                      ? "text-[#0F766E]"
+                      : "text-[#7DE8D4]"
+                  }
+                >
+                  TURN
+                </span>
+              </span>
+
+              <span
+                className={`mt-1 hidden text-[10px] font-bold uppercase tracking-[0.18em] sm:block ${
+                  isMenuOpen || isScrolled
+                    ? "text-[#36504C]"
+                    : "text-white/60"
+                }`}
+              >
+                Gestão inteligente de plantões
+              </span>
+            </div>
+          </Link>
 
           <nav
-  className={`hidden gap-8 text-sm font-medium md:flex ${
-    isMenuOpen || isScrolled ? "text-[#5F706D]" : "text-white/60"
-  }`}
->
+            ref={desktopNavRef}
+            aria-label="Navegação principal"
+            className={`hidden items-center gap-5 text-[13px] font-semibold lg:flex xl:gap-7 ${
+              isScrolled
+                ? "text-[#10201E]"
+                : "text-white/75"
+            }`}
+          >
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`transition-colors ${
-  isMenuOpen || isScrolled ? "hover:text-[#10201E]" : "hover:text-white"
-}`}
+                className={`whitespace-nowrap transition-colors ${
+                  isScrolled
+                    ? "hover:text-[#0B4F4A]"
+                    : "hover:text-white"
+                }`}
               >
                 {link.label}
               </Link>
             ))}
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-3">
             <Link
               href="/login"
-              className="hidden rounded-xl border border-[#D7E8E3] bg-white px-5 py-2 text-sm font-bold text-[#10201E] shadow-sm transition-all hover:border-[#0F766E]/30 hover:bg-[#EEF8F5] md:block"
+              className="hidden rounded-xl border border-[#D7E8E3] bg-white px-5 py-2.5 text-sm font-bold text-[#10201E] transition-colors hover:bg-[#E0FDF8] lg:block"
             >
               Entrar
             </Link>
 
             <button
+              ref={menuButtonRef}
               type="button"
-              aria-label={isMenuOpen ? "Fechar menu" : "Abrir menu"}
+              aria-label={
+                isMenuOpen ? "Fechar menu" : "Abrir menu"
+              }
               aria-expanded={isMenuOpen}
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="relative z-50 flex h-11 w-11 items-center justify-center rounded-xl border border-[#D7E8E3] bg-white text-[#10201E] transition-colors hover:bg-[#EEF8F5] md:hidden"
+              aria-controls="medturn-mobile-menu"
+              onClick={() => setIsMenuOpen((value) => !value)}
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#D7E8E3] bg-white text-[#10201E] lg:hidden"
             >
               {isMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
           </div>
         </div>
 
-        <div
-          aria-hidden={!isMenuOpen}
-          className={`fixed bottom-0 left-0 right-0 top-[76px] z-40 isolate overflow-y-auto bg-[#F6FBF9] p-8 transition-[transform,opacity] duration-300 md:hidden ${
+        <nav
+          ref={mobileNavRef}
+          id="medturn-mobile-menu"
+          aria-label="Navegação móvel"
+          inert={!isMenuOpen}
+          className={`absolute inset-x-0 top-full z-40 h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-[#F6FBF9] p-8 transition-[transform,opacity] duration-300 motion-reduce:transition-none lg:hidden ${
             isMenuOpen
-              ? "translate-x-0 opacity-100 pointer-events-auto"
-              : "translate-x-full opacity-0 pointer-events-none"
+              ? "pointer-events-auto translate-x-0 opacity-100"
+              : "pointer-events-none translate-x-full opacity-0"
           }`}
         >
           <div className="flex flex-col gap-8 pt-6 text-3xl font-black">
@@ -866,7 +953,14 @@ useEffect(() => {
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={() => setIsMenuOpen(false)}
+                onClick={() => {
+                  setIsMenuOpen(false);
+
+                  window.requestAnimationFrame(() => {
+                    const section = document.getElementById(link.href.slice(1));
+                    section?.querySelector("h2")?.focus({ preventScroll: true });
+                  });
+                }}
                 className="text-[#5F706D] transition-colors hover:text-[#0F766E]"
               >
                 {link.label}
@@ -884,881 +978,1017 @@ useEffect(() => {
             </Link>
 
             <Link
-              href="/solicitar-implantacao"
+              href={commercialHref}
               onClick={() => setIsMenuOpen(false)}
               className="flex h-16 items-center justify-center rounded-2xl bg-[#0F766E] text-lg font-bold text-white"
             >
-              Solicitar proposta
+              Solicitar demonstração
             </Link>
           </div>
-        </div>
+        </nav>
       </header>
 
-<section
-  ref={heroScope}
-  className="relative flex min-h-[76svh] overflow-hidden bg-[#061312] px-6 py-12 text-white md:min-h-[74svh] md:py-16"
->
-        <video
-  className="vitrine-hero-video absolute inset-0 h-full w-full object-cover grayscale brightness-[0.72] contrast-110"
-  autoPlay
-  loop
-  muted
-  playsInline
-  preload="metadata"
-  poster="/og-medturn-vitrine.png"
-  aria-hidden="true"
->
-  <source src="/vitrine-hero.mp4" type="video/mp4" />
-</video>
+      <main inert={isMenuOpen}>
 
-<div className="absolute inset-0 bg-[#0F766E]/30 mix-blend-multiply" />
-<div className="absolute inset-0 bg-[#061312]/38" />
-<div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_36%,rgba(20,184,166,0.30),transparent_34%),linear-gradient(180deg,rgba(6,19,18,0.50)_0%,rgba(6,19,18,0.72)_46%,rgba(6,19,18,0.94)_100%)]" />
-<div className="vitrine-hero-tension pointer-events-none absolute inset-0 bg-[#061312]" />
+        {/* HERO */}
 
-        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-center pb-6 pt-16 md:pb-4 md:pt-20">
-          <div className="max-w-6xl">
-            <p className="vitrine-hero-kicker max-w-4xl text-[10px] font-black uppercase leading-5 tracking-[0.24em] text-[#7DE8D4] md:text-xs">
-              Para coordenações médicas, hospitais e grupos de plantão
-            </p>
+        <section
+          ref={heroScope}
+          className="relative isolate flex min-h-[76svh] overflow-hidden bg-[#061312] px-6 py-12 text-white md:min-h-[74svh] md:py-16"
+        >
+          <video
+            ref={videoRef}
+            className="vitrine-hero-video absolute inset-0 h-full w-full object-cover grayscale brightness-[0.72] contrast-110 motion-reduce:hidden"
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            poster="/og-medturn-vitrine.png"
+            aria-hidden="true"
+          >
+            <source src="/vitrine-hero.mp4" type="video/mp4" />
+          </video>
 
-            <h1 className="mt-5 max-w-6xl text-[clamp(2.05rem,5.25vw,5.35rem)] font-black leading-[0.96] tracking-tight text-white">
-              <span className="block overflow-hidden pb-2">
-                <span className="vitrine-hero-word block">
-                  O sistema operacional
-                </span>
-              </span>
-              <span className="block overflow-hidden pb-2">
-                <span className="vitrine-hero-word block text-[#7DE8D4]">
-                  da coordenação médica.
-                </span>
-              </span>
-              <span className="block overflow-hidden pb-2">
-                <span className="vitrine-hero-word block">
-                  Da escala ao fechamento do mês.
-                </span>
-              </span>
-            </h1>
+          <div className="pointer-events-none absolute inset-0 bg-[#0F766E]/30 mix-blend-multiply" />
+          <div className="pointer-events-none absolute inset-0 bg-[#061312]/38" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_36%,rgba(20,184,166,0.30),transparent_34%),linear-gradient(180deg,rgba(6,19,18,0.50)_0%,rgba(6,19,18,0.72)_46%,rgba(6,19,18,0.94)_100%)]" />
+          <div className="vitrine-hero-tension pointer-events-none absolute inset-0 bg-[#061312] motion-reduce:hidden" />
 
-            <p className="vitrine-hero-copy mt-5 max-w-3xl text-sm leading-7 text-white/78 md:text-base md:leading-8">
-              Centralize escala, trocas, disponibilidade, avisos e fechamento
-              mensal em um fluxo único para a coordenação médica, com o
-              plantonista conectado pelo app iOS ou pelo navegador.
-            </p>
-
-            <div className="vitrine-hero-actions mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href="/solicitar-implantacao"
-                className="inline-flex h-12 items-center justify-center rounded-2xl bg-[#7DE8D4] px-6 text-xs font-black uppercase tracking-[0.08em] text-[#061312] shadow-[0_24px_60px_-28px_rgba(125,232,212,0.75)] transition-colors hover:bg-white md:h-14 md:px-7"
-              >
-                Solicitar proposta para meu serviço
-                <ArrowRight className="ml-2" size={18} />
-              </Link>
-
-              <Link
-                href="#operacao"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/18 bg-white/8 px-6 text-xs font-bold uppercase tracking-[0.08em] text-white backdrop-blur-md transition-colors hover:bg-white/14 md:h-14 md:px-7"
-              >
-                Ver como funciona <ArrowRight size={16} />
-              </Link>
-            </div>
-
-<div className="vitrine-hero-proof mt-6 grid max-w-5xl gap-3 text-xs font-semibold text-white/78 sm:grid-cols-2 lg:grid-cols-4">
-  {[
-    "Trocas com aprovação da coordenação",
-    "Pendências visíveis para a coordenação",
-    "Conflitos identificados com antecedência",
-    "Fechamento mais organizado",
-  ].map((item) => (
-    <div
-      key={item}
-      className="flex items-center gap-2 border-t border-white/14 pt-3"
-    >
-      <CheckCircle2 size={16} className="shrink-0 text-[#7DE8D4]" />
-      {item}
-    </div>
-  ))}
-</div>
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="border-y border-[#D7E8E3] bg-white px-6 py-12"
-      >
-        <div className="mx-auto max-w-6xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#0F766E]">
-            Em uso real
-          </p>
-
-          <h2 className="mt-3 text-3xl font-black tracking-tight text-[#10201E] md:text-4xl">
-            Já utilizado na gestão de escalas médicas em 3 hospitais.
-          </h2>
-
-          <p className="mx-auto mt-5 max-w-3xl text-center text-base font-semibold leading-7 text-[#5F706D]">
-            O MedTurn já apoia serviços hospitalares na organização de escalas,
-            trocas de plantão, disponibilidade médica, pendências da coordenação
-            e fechamento mensal.
-          </p>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <div className="flex h-[132px] items-center justify-center rounded-[24px] border border-[#D7E8E3] bg-[#F6FBF9] px-6 shadow-[0_14px_35px_-30px_rgba(15,118,110,0.24)]">
-              <Image
-                src="/brand/logo-hgvc2.png"
-                alt="Hospital Geral de Vitória da Conquista"
-                width={320}
-                height={110}
-                sizes="(max-width: 768px) 260px, 320px"
-                className="h-auto max-h-[98px] w-auto object-contain"
-              />
-            </div>
-
-            <div className="flex h-[132px] items-center justify-center rounded-[24px] border border-[#D7E8E3] bg-[#F6FBF9] px-6 shadow-[0_14px_35px_-30px_rgba(15,118,110,0.24)]">
-              <Image
-                src="/brand/logo-afranio-peixoto2.png"
-                alt="Hospital Afrânio Peixoto"
-                width={546}
-                height={182}
-                sizes="(max-width: 768px) 390px, 546px"
-                className="h-auto max-h-[118px] w-auto max-w-[98%] object-contain"
-              />
-            </div>
-
-            <div className="flex h-[132px] items-center justify-center rounded-[24px] border border-[#D7E8E3] bg-[#F6FBF9] px-6 shadow-[0_14px_35px_-30px_rgba(15,118,110,0.24)]">
-              <Image
-                src="/brand/logo-esau-matos.png"
-                alt="Hospital Municipal Esaú Matos"
-                width={285}
-                height={98}
-                sizes="(max-width: 768px) 230px, 285px"
-                className="h-auto max-h-[82px] w-auto object-contain"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="relative overflow-hidden bg-[#F6FBF9] px-6 py-20 md:py-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-8 max-w-3xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#0F766E]">
-              Painel administrativo
-            </p>
-
-            <h2 className="mt-3 text-3xl font-black leading-tight tracking-tight text-[#10201E] md:text-5xl">
-              A coordenação enxerga a operação inteira em uma única tela.
-            </h2>
-
-<p className="mt-4 text-base leading-7 text-[#5F706D] md:text-lg">
-  Pendências, trocas aceitas, conflitos, avisos, disponibilidade
-  médica, relatórios e ações rápidas ficam organizados para tomada
-  de decisão.
-</p>
-          </div>
-
-          <div className="w-full">
-            <DashboardMock />
-          </div>
-
-                   <div className="mt-12 grid gap-4 md:grid-cols-3">
-            <StatCard
-              value="Menos dispersão"
-              label="na rotina da coordenação"
-              sub="Trocas, avisos, disponibilidade e pendências deixam de ficar espalhados."
-            />
-            <StatCard
-              value="Mais controle"
-              label="sobre decisões operacionais"
-              sub="A coordenação enxerga o que está pendente, aceito, aprovado ou em conflito."
-            />
-            <StatCard
-              value="Mais clareza"
-              label="para fechar o mês"
-              sub="Plantões, trocas e movimentações chegam mais organizados para conferência final."
-            />
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="problema"
-        ref={painScope}
-        className="bg-white px-6 py-16 md:py-20"
-      >
-        <div className="mx-auto max-w-6xl">
-<SectionHeading
-  eyebrow="O problema"
-  title="A escala não quebra só quando falta médico. Ela quebra quando a informação se perde."
-  desc="Pedido de troca no WhatsApp, disponibilidade perdida em mensagem, PDF desatualizado, médico em dois lugares e fechamento conferido no fim do mês. Quando a informação se espalha, o peso cai na coordenação."
-  center
-/>
-
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
-            <div className="vitrine-pain-item rounded-[28px] border border-[#D7E8E3] bg-[#F6FBF9] p-6 shadow-[0_18px_50px_-42px_rgba(15,118,110,0.25)]">
-              <p className="text-sm font-black uppercase tracking-[0.18em] text-[#0F766E]">
-                Coordenação
+          <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-center pb-6 pt-16 md:pb-4 md:pt-20">
+            <div className="max-w-6xl">
+              <p className="vitrine-hero-kicker max-w-4xl text-[10px] font-black uppercase leading-5 tracking-[0.24em] text-[#7DE8D4] md:text-xs">
+                Para coordenações médicas, hospitais e grupos
+                de plantão
               </p>
-              <h3 className="mt-3 text-2xl font-black text-[#10201E]">
-                Gestão operacional da escala.
-              </h3>
-              <ul className="mt-5 space-y-3 text-sm leading-6 text-[#5F706D]">
-                {[
-                  "escala mensal centralizada por unidade;",
-                  "trocas com fluxo de aprovação;",
-                  "pendências e conflitos visíveis para decisão;",
-                  "relatórios de apoio ao fechamento mensal.",
-                ].map((item) => (
-                  <li key={item} className="flex gap-3">
-                    <AlertCircle
-                      size={17}
-                      className="mt-1 shrink-0 text-amber-600"
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
 
-            <div className="vitrine-pain-item rounded-[28px] border border-[#D7E8E3] bg-[#F6FBF9] p-6 shadow-[0_18px_50px_-42px_rgba(15,118,110,0.25)]">
-              <p className="text-sm font-black uppercase tracking-[0.18em] text-[#0F766E]">
-                Plantonistas
+              <h1 className="mt-5 max-w-6xl text-[clamp(2.05rem,5.25vw,5.35rem)] font-black leading-[0.96] tracking-tight text-white">
+                <span className="block overflow-hidden pb-2">
+                  <span className="vitrine-hero-word block">
+                    O sistema operacional
+                  </span>
+                </span>
+
+                <span className="block overflow-hidden pb-2">
+                  <span className="vitrine-hero-word block text-[#7DE8D4]">
+                    da coordenação médica.
+                  </span>
+                </span>
+              </h1>
+
+              <p className="vitrine-hero-copy mt-5 max-w-3xl text-sm leading-7 text-white/78 md:text-base md:leading-8">
+                Organize escalas, acompanhe a disponibilidade dos médicos
+                e aprove trocas de plantão em um ou vários hospitais.
+                Gere relatórios em PDF para conferência dos plantões
+                e apoio ao pagamento da equipe. Tudo em um único sistema.
               </p>
-              <h3 className="mt-3 text-2xl font-black text-[#10201E]">
-                Acesso simples para a equipe médica.
-              </h3>
-              <ul className="mt-5 space-y-3 text-sm leading-6 text-[#5F706D]">
+
+              <div className="vitrine-hero-actions mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link
+                  href={commercialHref}
+                  className="inline-flex h-12 items-center justify-center rounded-2xl bg-[#7DE8D4] px-6 text-xs font-black uppercase tracking-[0.08em] text-[#061312] shadow-[0_24px_60px_-28px_rgba(125,232,212,0.75)] transition-colors hover:bg-white md:h-14 md:px-7"
+                >
+                  Solicitar demonstração
+                  <ArrowRight className="ml-2" size={18} />
+                </Link>
+
+                <Link
+                  href="#operacao"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/18 bg-white/8 px-6 text-xs font-bold uppercase tracking-[0.08em] text-white backdrop-blur-md transition-colors hover:bg-white/14 md:h-14 md:px-7"
+                >
+                  Conhecer o sistema
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+
+              <div className="vitrine-hero-proof mt-6 grid max-w-5xl gap-3 text-xs font-semibold text-white/78 sm:grid-cols-2 lg:grid-cols-4">
                 {[
-                  "consulta da própria escala pelo celular ou navegador;",
-                  "envio de disponibilidade para a coordenação;",
-                  "participação em trocas de plantão pelo fluxo definido;",
-                  "recebimento de avisos importantes da unidade.",
-                ].map((item) => (
-                  <li key={item} className="flex gap-3">
-                    <CheckCircle2
-                      size={17}
-                      className="mt-1 shrink-0 text-[#0F766E]"
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="solucao" className="bg-[#EEF8F5] px-6 py-20">
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            eyebrow="A solução"
-            title="Um sistema para conectar escala, equipe médica e coordenação."
-            desc="O MedTurn transforma a escala em uma operação acompanhável: com fluxo de aprovação, central de pendências, avisos oficiais, visão por unidade, conflitos e relatórios de apoio."
-          />
-
-          <div className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-            <FeatureCard
-              icon={CalendarDays}
-              title="Escala mensal centralizada"
-              desc="A coordenação mantém uma versão única da escala por unidade operacional, com acesso claro para a equipe."
-            />
-            <FeatureCard
-              icon={Repeat}
-              title="Trocas com fluxo validado"
-              desc="Solicitações, ofertas direcionadas e aceitações passam pelo fluxo correto, com confirmação da coordenação."
-            />
-            <FeatureCard
-              icon={BellRing}
-              title="Avisos e notificações"
-              desc="A coordenação pode enviar comunicados para um médico específico ou para todos os usuários da unidade."
-            />
-            <FeatureCard
-              icon={Calculator}
-              title="Relatórios de apoio ao fechamento"
-              desc="Plantões, turnos, chefias e dados operacionais ficam organizados para apoiar a conferência do mês."
-            />
-          </div>
-
-          <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-            <FeatureCard
-              icon={ClipboardList}
-              title="Histórico de trocas"
-              desc="Consulta de trocas pendentes, aceitas, canceladas e concluídas para melhorar rastreabilidade operacional."
-            />
-            <FeatureCard
-              icon={ShieldCheck}
-              title="Verificador de conflitos"
-              desc="A plataforma aponta possíveis sobreposições de médicos no mesmo período entre hospitais ou unidades."
-            />
-            <FeatureCard
-              icon={MessageSquareText}
-              title="Mensagem do plantão"
-              desc="Geração automática do texto diário com plantonistas separados por turno, pronto para copiar e revisar."
-            />
-            <FeatureCard
-              icon={MapPin}
-              title="Confirmação auxiliar"
-              desc="Quando habilitada pela unidade, permite registro declaratório de chegada ou assunção de plantão como apoio operacional."
-            />
-          </div>
-
-          <div className="mt-12 rounded-[32px] border border-[#0F766E]/15 bg-white p-6 text-center shadow-[0_18px_50px_-40px_rgba(15,118,110,0.35)]">
-            <p className="mx-auto max-w-2xl text-lg font-bold text-[#10201E]">
-              Quer ver como esse fluxo encaixa na rotina do seu serviço?
-            </p>
-            <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-[#5F706D]">
-              A implantação começa pelo mapeamento da escala, das unidades e
-              das regras que a coordenação já usa hoje.
-            </p>
-            <Link
-              href="/solicitar-implantacao"
-              className="mt-5 inline-flex h-12 items-center justify-center rounded-2xl bg-[#0F766E] px-6 text-sm font-black text-white transition-all hover:bg-[#0B4F4A]"
-            >
-              Solicitar proposta
-              <ArrowRight className="ml-2" size={16} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section id="operacao" className="bg-[#F6FBF9] px-6 py-24">
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            eyebrow="Operação real"
-            title="O MedTurn foi desenhado para o fluxo que a coordenação vive todos os dias."
-            desc="Não é só um calendário de plantões. É uma camada operacional para acompanhar pendências, agir rápido e reduzir falhas de comunicação."
-            center
-          />
-
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
-            <StepCard
-              number="1"
-              title="A escala vira a fonte principal"
-              desc="A coordenação mantém o mês organizado em um só lugar, por hospital, unidade, data e turno."
-            />
-            <StepCard
-              number="2"
-              title="O médico interage pelo app ou navegador"
-              desc="O plantonista consulta a agenda, informa disponibilidade, responde ofertas e acompanha movimentações."
-            />
-            <StepCard
-              number="3"
-              title="A coordenação valida e acompanha"
-              desc="Trocas aceitas, conflitos, avisos e relatórios aparecem em painéis de apoio à decisão."
-            />
-          </div>
-
-          <div className="mt-14 grid gap-5 lg:grid-cols-2">
-            <ResultItem
-              title="Central de pendências"
-              desc="Trocas pendentes, ofertas direcionadas, aceite por outro médico e disponibilidades recentes aparecem em um só painel."
-            />
-            <ResultItem
-              title="Prioridade agora"
-              desc="O dashboard destaca o que exige ação: conflito detectado, troca aguardando confirmação ou operação sem pendências críticas."
-            />
-            <ResultItem
-              title="Visão multiunidade"
-              desc="Coordenadores com acesso a mais de uma unidade visualizam pendências relevantes de outros serviços."
-            />
-            <ResultItem
-              title="Comunicação mais segura"
-              desc="A mensagem diária e os avisos reduzem risco de nomes digitados errados e comunicações desencontradas."
-            />
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="ecossistema"
-        className="border-t border-[#D7E8E3] bg-[#F6FBF9] px-6 py-24 md:py-32"
-      >
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            eyebrow="Ecossistema completo"
-            title="Duas experiências conectadas: coordenação e plantonista."
-            desc="A coordenação trabalha pelo painel web administrativo. O médico acompanha a rotina pelo app iOS ou acessa a própria conta pelo navegador, em uma experiência simples e adaptada ao celular."
-            center
-          />
-
-          <div className="mt-16 grid gap-8 lg:grid-cols-2">
-            <div className="group relative overflow-hidden rounded-[40px] border border-[#D7E8E3] bg-white p-8 shadow-[0_20px_60px_-42px_rgba(15,118,110,0.35)] transition-all hover:border-[#0F766E]/25 md:p-12">
-              <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-[#E0FDF8]/55 blur-3xl transition-all group-hover:bg-[#CCFBF1]/60" />
-
-              <Pill>Gestão & Coordenação</Pill>
-
-              <h3 className="relative z-10 mt-6 max-w-2xl text-3xl font-black leading-tight tracking-tight text-[#10201E] md:text-4xl">
-  Painel administrativo para decidir rápido.
-</h3>
-              <p className="relative z-10 mt-4 text-[#5F706D]">
-  Ambiente web para coordenadores acompanharem escala, pendências,
-  trocas, conflitos, avisos, equipe médica e relatórios.
-</p>
-
-              <ul className="mt-8 space-y-4">
-                {[
-                  {
-                    t: "Ações rápidas",
-                    d: "Escala mensal, mensagem do plantão, relatórios, histórico, médicos e conflitos.",
-                  },
-                  {
-                    t: "Central de pendências",
-                    d: "Trocas e disponibilidades recentes organizadas por prioridade.",
-                  },
-                  {
-                    t: "Gestão multiunidade",
-                    d: "Pendências de outras unidades visíveis para quem coordena múltiplos serviços.",
-                  },
-                  {
-                    t: "Avisos administrativos",
-                    d: "Envio para todos do hospital ou para um médico específico.",
-                  },
-                ].map((item, index) => (
-                  <li key={index} className="flex gap-4">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E0FDF8] text-[#0F766E]">
-                      <CheckCircle2 size={14} strokeWidth={3} />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-[#10201E]">
-                        {item.t}
-                      </p>
-                      <p className="text-xs leading-relaxed text-[#5F706D]">
-                        {item.d}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="group relative overflow-hidden rounded-[40px] border border-[#0F766E]/20 bg-[#E0FDF8] p-8 shadow-[0_20px_60px_-42px_rgba(15,118,110,0.45)] transition-all hover:border-[#0F766E]/35 md:p-12">
-              <div className="absolute -right-12 -top-12 h-64 w-64 rounded-full bg-[#14B8A6]/15 blur-3xl transition-all group-hover:bg-[#14B8A6]/25" />
-
-              <Pill>Plantonistas & Médicos</Pill>
-
-              <h3 className="mt-6 text-3xl font-black text-[#10201E]">
-                Agenda e interações na palma da mão.
-              </h3>
-
-             <p className="mt-4 text-[#5F706D]">
-  O médico acompanha a própria escala, informa disponibilidade,
-  participa de trocas, recebe avisos e consulta oportunidades pelo app iOS
-  ou pela conta web acessada no navegador.
-</p>
-
-              <div className="mt-8 grid gap-4 sm:grid-cols-2">
-                {[
-                  {
-                    title: "App iOS",
-                    icon: Smartphone,
-                  },
-                  {
-                    title: "Acesso pelo navegador",
-                    icon: MonitorSmartphone,
-                  },
-                  {
-                    title: "Notificações",
-                    icon: BellRing,
-                  },
-                  {
-                    title: "Disponibilidade",
-                    icon: CalendarDays,
-                  },
-                  {
-                    title: "Trocas de plantão",
-                    icon: Repeat,
-                  },
-                  {
-                    title: "Confirmação auxiliar",
-                    icon: MapPin,
-                  },
+                  "Gestão de múltiplas unidades",
+                  "Trocas com aprovação",
+                  "Verificação de conflitos",
+                  "Relatórios de fechamento",
                 ].map((item) => (
                   <div
-                    key={item.title}
-                    className="rounded-2xl border border-[#0F766E]/10 bg-white p-4 transition-colors group-hover:border-[#0F766E]/20"
+                    key={item}
+                    className="flex items-center gap-2 border-t border-white/14 pt-3"
                   >
-                    <item.icon className="mb-2 text-[#0F766E]" size={20} />
-                    <p className="text-xs font-bold leading-tight text-[#10201E]">
-                      {item.title}
-                    </p>
+                    <CheckCircle2
+                      size={16}
+                      className="shrink-0 text-[#7DE8D4]"
+                    />
+                    {item}
                   </div>
                 ))}
               </div>
             </div>
           </div>
+        </section>
 
-          <div className="mt-8 rounded-[32px] border border-amber-200 bg-amber-50 p-6">
-            <div className="flex gap-4">
-              <AlertCircle className="mt-1 shrink-0 text-amber-600" />
-              <p className="text-sm leading-relaxed text-[#5F706D]">
-                A confirmação auxiliar de presença, quando habilitada pela unidade contratante,
-é um recurso operacional e declaratório para apoio da gestão. Não substitui
-controle oficial de ponto, jornada, frequência, validação administrativa ou
-decisão da contratante.
-              </p>
+        {/* PROVA SOCIAL */}
+
+        <section className="border-y border-[#D7E8E3] bg-white px-6 py-14">
+          <div className="mx-auto max-w-6xl text-center">
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#0F766E]">
+              Tecnologia em operação real
+            </p>
+
+            <h2 className="mt-4 text-2xl font-black tracking-tight md:text-4xl">
+              Presente na rotina de serviços hospitalares.
+            </h2>
+
+            <dl className="mx-auto mt-8 flex max-w-sm flex-col rounded-[28px] border border-[#D7E8E3] bg-[#F6FBF9] px-6 py-6 md:py-8">
+              <dt className="order-2 mt-2 text-sm font-semibold leading-5 text-[#5F706D] md:text-base">
+                Plantões gerenciados
+              </dt>
+              <dd className="text-4xl font-black tracking-tight text-[#0F766E] md:text-5xl">
+                +8.300
+              </dd>
+            </dl>
+
+            <div className="mt-8 grid gap-4 sm:grid-cols-3">
+              {hospitals.map((hospital) => (
+                <div
+                  key={hospital.name}
+                  className="flex h-32 items-center justify-center rounded-[24px] border border-[#D7E8E3] bg-[#F6FBF9] p-6"
+                >
+                  <Image
+                    src={hospital.src}
+                    alt={hospital.name}
+                    width={hospital.width}
+                    height={hospital.height}
+                    sizes="(max-width: 640px) 260px, 320px"
+                    className="h-auto max-h-24 w-auto max-w-full object-contain"
+                  />
+                </div>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="implantacao" className="bg-white px-6 py-24">
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            eyebrow="Implantação"
-            title="Uma implementação segura para operações que não podem perder ritmo."
-            desc="O MedTurn entra na rotina com mapeamento, configuração e acompanhamento, respeitando a forma como cada serviço organiza suas escalas."
-            center
-          />
+        {/* PRODUTO */}
 
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
-            <StepCard
-              number="1"
-              title="Mapeamento da rotina atual"
-              desc="Entendimento do fluxo de escala, trocas, unidades, comunicação, fechamento e papel da coordenação."
+        <section
+          id="operacao"
+          className="scroll-mt-24 overflow-hidden px-6 py-20 md:py-24"
+        >
+          <div className="mx-auto max-w-7xl">
+            <SectionHeading
+              eyebrow="Painel administrativo"
+              title="Saiba o que está acontecendo. E o que precisa da sua atenção."
+              desc="A coordenação acompanha a escala, identifica conflitos, analisa trocas e consulta pendências sem precisar reconstruir a informação em diferentes ferramentas."
             />
-            <StepCard
-              number="2"
-              title="Configuração do ambiente"
-              desc="Hospitais, usuários, perfis, unidades operacionais e fluxos são estruturados para a realidade do serviço."
-            />
-            <StepCard
-              number="3"
-              title="Adoção acompanhada"
-              desc="Coordenação e equipe médica recebem orientação para reduzir ruído e acelerar o uso prático."
-            />
+
+            <div className="mt-10">
+              <DashboardMock />
+            </div>
+
+            <div className="mt-10 grid gap-4 md:grid-cols-3">
+              <StatCard
+                value="Organização"
+                label="Uma referência para a escala"
+                sub="Informações organizadas por unidade, data e turno."
+              />
+
+              <StatCard
+                value="Autonomia"
+                label="Médicos participam da operação"
+                sub="Disponibilidade e trocas com acompanhamento da coordenação."
+              />
+
+              <StatCard
+                value="Controle"
+                label="Gestão com rastreabilidade"
+                sub="Pendências, conflitos e movimentações disponíveis para conferência."
+              />
+            </div>
           </div>
+        </section>
 
-          <div className="mt-10 rounded-[32px] border border-[#0F766E]/15 bg-[#E0FDF8] p-8 md:px-10 md:py-8">
-            <div className="grid gap-6 md:grid-cols-[1.2fr_1fr] md:items-center">
+        {/* PROBLEMAS REAIS */}
+
+        <section
+          id="problema"
+          ref={painScope}
+          className="scroll-mt-24 border-y border-[#D7E8E3] bg-white px-6 py-20"
+        >
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              eyebrow="O desafio da coordenação"
+              title="Gerenciar uma escala não deveria consumir toda a sua rotina."
+              desc="Quanto maior a operação, mais difícil se torna acompanhar informações espalhadas entre planilhas, mensagens e diferentes versões da escala."
+              center
+            />
+
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  icon: Clock3,
+                  title: "Tempo perdido",
+                  desc: "Conferência de mensagens, planilhas e versões desatualizadas da escala.",
+                },
+                {
+                  icon: Repeat,
+                  title: "Trocas dispersas",
+                  desc: "Solicitações e aceitações negociadas sem um histórico centralizado.",
+                },
+                {
+                  icon: AlertCircle,
+                  title: "Conflitos de plantão",
+                  desc: "Sobreposições entre serviços percebidas apenas perto da data do plantão.",
+                },
+                {
+                  icon: Calculator,
+                  title: "Fechamento trabalhoso",
+                  desc: "Reconstrução manual das movimentações realizadas durante o mês.",
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="vitrine-pain-item rounded-[28px] border border-[#D7E8E3] bg-[#F6FBF9] p-6"
+                >
+                  <div className="inline-flex rounded-2xl bg-amber-50 p-3 text-amber-700">
+                    <item.icon size={23} />
+                  </div>
+
+                  <h3 className="mt-5 text-lg font-black">
+                    {item.title}
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-7 text-[#5F706D]">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* FUNCIONALIDADES */}
+
+        <section
+          id="solucao"
+          className="scroll-mt-24 bg-[#EEF8F5] px-6 py-20 md:py-24"
+        >
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              eyebrow="Uma operação conectada"
+              title="Tudo o que a coordenação precisa, dentro do mesmo fluxo."
+              desc="Da construção da escala à conferência mensal, o MedTurn conecta as etapas da gestão de plantões."
+            />
+
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <FeatureCard
+                icon={CalendarDays}
+                title="Escala digital"
+                desc="Organize os plantões por unidade, data e turno. A equipe consulta a escala atualizada pelo app ou navegador."
+              />
+
+              <FeatureCard
+                icon={Repeat}
+                title="Trocas de plantão"
+                desc="Ofertas abertas ou direcionadas, aceite entre médicos e aprovação final da coordenação."
+              />
+
+              <FeatureCard
+                icon={ClipboardList}
+                title="Disponibilidade médica"
+                desc="Os profissionais anunciam quando podem assumir plantões, facilitando a identificação de colegas disponíveis."
+              />
+
+              <FeatureCard
+                icon={BellRing}
+                title="Comunicação integrada"
+                desc="Envie avisos à equipe ou a um médico específico e gere a mensagem diária dos plantonistas por turno."
+              />
+
+              <FeatureCard
+                icon={ShieldCheck}
+                title="Conflitos e rastreabilidade"
+                desc="Identifique possíveis sobreposições de plantões e consulte o histórico das movimentações."
+              />
+
+              <FeatureCard
+                icon={Calculator}
+                title="Fechamento mensal"
+                desc="Gere relatórios em PDF com plantões, turnos e chefias para facilitar a conferência mensal e apoiar o processo de pagamento da equipe médica."
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* DIFERENCIAL MULTIHOSPITAL */}
+
+        <section
+          id="multihospital"
+          className="relative isolate scroll-mt-24 overflow-hidden bg-[#061F1D] px-6 py-20 text-white md:py-28"
+        >
+          <div className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[500px] w-[500px] rounded-full bg-[#14B8A6]/15 blur-[120px]" />
+
+          <div className="mx-auto max-w-6xl">
+            <div className="grid items-center gap-14 lg:grid-cols-2">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#0F766E]">
-                  O que isso significa na prática
+                <span className="inline-flex rounded-full border border-[#7DE8D4]/25 bg-[#7DE8D4]/10 px-4 py-2 text-[11px] font-black uppercase tracking-[0.16em] text-[#7DE8D4]">
+                  Gestão de grupos médicos
+                </span>
+
+                <h2 tabIndex={-1} className="mt-6 text-4xl font-black leading-tight tracking-tight md:text-5xl">
+                  Vários hospitais.
+                  <span className="mt-1 block text-[#7DE8D4]">
+                    Uma plataforma.
+                  </span>
+                </h2>
+
+                <p className="mt-6 text-base leading-8 text-white/70">
+                  Seu grupo pode atuar em diferentes hospitais
+                  sem que a gestão precise ficar fragmentada.
+                  O MedTurn conecta as unidades, preservando a
+                  organização de cada serviço e os acessos da
+                  coordenação.
                 </p>
-<h3 className="mt-3 text-2xl font-black text-[#10201E]">
-  Você não recebe só um sistema. Recebe um fluxo implantado para a
-  realidade do seu serviço.
-</h3>
-<p className="mt-4 text-sm leading-relaxed text-[#5F706D]">
-  O MedTurn é configurado a partir da escala, das unidades, das
-  regras e da forma como a coordenação já trabalha. A implantação
-  ajuda a equipe a entender o fluxo e começar com mais segurança.
-</p>
+
+                <div className="mt-8 space-y-5">
+                  {[
+                    {
+                      title: "Cada unidade mantém sua organização",
+                      desc: "Escalas, equipes e rotinas próprias dentro da mesma plataforma.",
+                    },
+                    {
+                      title: "Visibilidade entre serviços",
+                      desc: "Coordenadores autorizados acompanham pendências de outras unidades.",
+                    },
+                    {
+                      title: "Identificação de conflitos entre hospitais",
+                      desc: "Identifique médicos escalados para a mesma data e turno em diferentes hospitais sob sua gestão.",
+                    },
+                    {
+                      title: "Crescimento progressivo",
+                      desc: "Comece com uma unidade e amplie a implantação conforme a necessidade do grupo.",
+                    },
+                  ].map((item) => (
+                    <div key={item.title} className="flex gap-4">
+                      <CheckCircle2
+                        size={21}
+                        className="mt-0.5 shrink-0 text-[#7DE8D4]"
+                      />
+
+                      <div>
+                        <h3 className="font-bold text-white">
+                          {item.title}
+                        </h3>
+
+                        <p className="mt-1 text-sm leading-6 text-white/60">
+                          {item.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-6 flex gap-3 rounded-[22px] border border-[#7DE8D4]/20 bg-white/[0.04] p-4">
+                  <CheckCircle2
+                    aria-hidden="true"
+                    size={18}
+                    className="mt-0.5 shrink-0 text-[#7DE8D4]"
+                  />
+
+                  <div>
+                    <h3 className="text-sm font-bold text-[#7DE8D4]">
+                      Na prática
+                    </h3>
+
+                    <p className="mt-1 text-sm leading-6 text-white/70">
+                      Um mesmo médico foi escalado para o plantão de terça-feira
+                      à noite em dois hospitais. Com o verificador de conflitos,
+                      a coordenação pode identificar essa sobreposição antes de
+                      finalizar a escala.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href={commercialHref}
+                  className="mt-9 inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-[#7DE8D4] px-6 text-sm font-black text-[#061312] transition-colors hover:bg-white"
+                >
+                  Conhecer o MedTurn para grupos
+                  <ArrowRight size={18} />
+                </Link>
               </div>
 
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-[#0F766E]/10 bg-white p-5">
-                  <p className="text-sm font-bold text-[#10201E]">
-                    Apoio real na implantação
+              {/* REPRESENTAÇÃO CONCEITUAL */}
+
+              <div className="rounded-[36px] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm md:p-8">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#7DE8D4]">
+                      Estrutura multiunidade
+                    </p>
+
+                    <h3 className="mt-2 text-xl font-black">
+                      Operação do grupo
+                    </h3>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#7DE8D4]/10 p-3 text-[#7DE8D4]">
+                    <ShieldCheck size={24} />
+                  </div>
+                </div>
+
+                <div className="mt-7 grid gap-3 sm:grid-cols-3">
+                  {[
+                    "Hospital A",
+                    "Hospital B",
+                    "Hospital C",
+                  ].map((hospital) => (
+                    <div
+                      key={hospital}
+                      className="rounded-[22px] border border-white/10 bg-white/[0.05] p-4 text-center"
+                    >
+                      <CalendarDays
+                        size={24}
+                        className="mx-auto text-[#7DE8D4]"
+                      />
+
+                      <p className="mt-3 text-sm font-bold">
+                        {hospital}
+                      </p>
+
+                      <p className="mt-1 text-[10px] text-white/55">
+                        Escala própria
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div
+                  aria-hidden="true"
+                  className="mx-auto flex h-12 w-2/3 justify-between"
+                >
+                  <div className="h-6 w-px bg-[#7DE8D4]/40" />
+                  <div className="h-12 w-px bg-[#7DE8D4]/40" />
+                  <div className="h-6 w-px bg-[#7DE8D4]/40" />
+                </div>
+
+                <div className="rounded-[26px] border border-[#7DE8D4]/30 bg-[#0F766E]/30 p-6 text-center">
+                  <Image
+                    src="/medturn-logo-transparent.png"
+                    alt=""
+                    width={52}
+                    height={52}
+                    className="mx-auto h-12 w-12 object-contain"
+                  />
+
+                  <p className="mt-3 text-2xl font-black tracking-tight">
+                    MED
+                    <span className="text-[#7DE8D4]">TURN</span>
                   </p>
-                  <p className="mt-2 text-sm text-[#5F706D]">
-                    O início é conduzido para reduzir dúvidas de uso e dar mais
-                    segurança à gestão e à equipe médica.
+
+                  <p className="mt-2 text-xs text-white/65">
+                    Gestão conectada
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#0F766E]/10 bg-white p-5">
-                  <p className="text-sm font-bold text-[#10201E]">
-                    Configuração compatível com a operação
-                  </p>
-                  <p className="mt-2 text-sm text-[#5F706D]">
-                    O MedTurn se adapta à lógica do serviço sem exigir que a
-                    coordenação quebre toda a rotina para começar.
-                  </p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-4">
+                    <ShieldCheck
+                      size={19}
+                      className="text-[#7DE8D4]"
+                    />
+
+                    <p className="mt-2 text-sm font-bold">
+                      Verificador de conflitos
+                    </p>
+
+                    <p className="mt-1 text-xs leading-5 text-white/55">
+                      Entre unidades operacionais
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-4">
+                    <ClipboardList
+                      size={19}
+                      className="text-[#7DE8D4]"
+                    />
+
+                    <p className="mt-2 text-sm font-bold">
+                      Pendências multiunidade
+                    </p>
+
+                    <p className="mt-1 text-xs leading-5 text-white/55">
+                      Para coordenadores autorizados
+                    </p>
+                  </div>
                 </div>
+
+                <p className="mt-5 text-center text-[10px] leading-5 text-white/45">
+                  Representação conceitual da estrutura
+                  multihospital do MedTurn.
+                </p>
               </div>
             </div>
           </div>
+        </section>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-[28px] border border-[#D7E8E3] bg-[#F6FBF9] p-6 text-center md:flex-row md:text-left">
-            <div>
-              <p className="text-lg font-black text-[#10201E]">
-                Quer avaliar a implantação no seu serviço?
-              </p>
-              <p className="mt-1 text-sm text-[#5F706D]">
-                A proposta considera tamanho da equipe, unidades e rotina atual
-                da coordenação.
-              </p>
-            </div>
-            <Link
-              href="/solicitar-implantacao"
-              className="inline-flex h-12 shrink-0 items-center justify-center rounded-2xl bg-[#0F766E] px-6 text-sm font-black text-white transition-all hover:bg-[#0B4F4A]"
-            >
-              Solicitar proposta
-              <ArrowRight className="ml-2" size={16} />
-            </Link>
-          </div>
-        </div>
-      </section>
+        {/* EXPERIÊNCIA DOS MÉDICOS */}
 
-      <section className="border-y border-[#D7E8E3] bg-[#F6FBF9] px-6 py-20">
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            eyebrow="Custo invisível"
-            title="A escala manual custa mais do que parece."
-            desc="Quando a escala depende de prints, planilhas e mensagens soltas, a coordenação paga o preço ao longo do mês: mais conferência manual, trocas sem histórico claro e conflitos percebidos tarde demais."
-            center
-          />
+        <section
+          id="ecossistema"
+          className="scroll-mt-24 px-6 py-20 md:py-24"
+        >
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              eyebrow="Coordenação e equipe médica"
+              title="Mais autonomia para os médicos. Mais controle para a coordenação."
+              desc="Duas experiências conectadas, com responsabilidades diferentes dentro da mesma operação."
+              center
+            />
 
-          <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {[
-              {
-                title: "Tempo da coordenação consumido",
-                desc: "Horas gastas conferindo planilhas, prints, mensagens e versões diferentes da escala.",
-                icon: Clock3,
-              },
-              {
-                title: "Trocas fora do fluxo",
-                desc: "Pedidos e aceitações sem centralização aumentam o risco de decisão sem contexto completo.",
-                icon: Repeat,
-              },
-              {
-                title: "Conflitos de escala",
-                desc: "Médicos podem acabar escalados em mais de um local ou turno sem que a coordenação perceba a tempo.",
-                icon: AlertCircle,
-              },
-              {
-                title: "Fechamento manual",
-                desc: "Quando o mês não é organizado durante a rotina, a conferência final fica mais lenta e sujeita a erro.",
-                icon: Calculator,
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="rounded-[30px] border border-[#D7E8E3] bg-white p-6 shadow-[0_18px_50px_-40px_rgba(15,118,110,0.3)] transition-all duration-300 hover:-translate-y-1 hover:border-[#0F766E]/25"
-              >
-                <div className="mb-5 inline-flex rounded-2xl bg-[#E0FDF8] p-3 text-[#0F766E]">
-                  <item.icon size={22} />
+            <div className="mt-12 grid gap-6 lg:grid-cols-2">
+              <div className="rounded-[36px] border border-[#D7E8E3] bg-white p-8 md:p-10">
+                <Pill>Coordenação</Pill>
+
+                <div className="mt-7 inline-flex rounded-2xl bg-[#E0FDF8] p-4 text-[#0F766E]">
+                  <MonitorSmartphone size={30} />
                 </div>
 
-                <h3 className="text-lg font-bold text-[#10201E]">
-                  {item.title}
+                <h3 className="mt-6 text-3xl font-black tracking-tight">
+                  O controle permanece com a gestão.
                 </h3>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#5F706D]">
-                  {item.desc}
+                <p className="mt-4 leading-7 text-[#5F706D]">
+                  Pelo painel administrativo, a coordenação
+                  organiza a escala e acompanha as decisões
+                  que dependem de sua aprovação.
+                </p>
+
+                <ul className="mt-7 space-y-4 text-sm text-[#5F706D]">
+                  {[
+                    "Gerenciar escalas e equipes por unidade",
+                    "Aprovar ou recusar trocas de plantão",
+                    "Acompanhar pendências e conflitos",
+                    "Enviar avisos e consultar relatórios",
+                  ].map((item) => (
+                    <li key={item} className="flex gap-3">
+                      <CheckCircle2
+                        size={19}
+                        className="shrink-0 text-[#0F766E]"
+                      />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="rounded-[36px] border border-[#0F766E]/15 bg-[#E0FDF8] p-8 md:p-10">
+                <Pill>Equipe médica</Pill>
+
+                <div className="mt-7 inline-flex rounded-2xl bg-white p-4 text-[#0F766E]">
+                  <Smartphone size={30} />
+                </div>
+
+                <h3 className="mt-6 text-3xl font-black tracking-tight">
+                  A rotina do plantonista, no celular.
+                </h3>
+
+                <p className="mt-4 leading-7 text-[#5F706D]">
+                  O médico acompanha sua agenda e participa
+                  das movimentações pelo app iOS ou pelo
+                  navegador, sem depender de uma nova versão
+                  da escala enviada por mensagem.
+                </p>
+
+                <div className="mt-7 grid grid-cols-2 gap-3">
+                  {[
+                    {
+                      icon: CalendarDays,
+                      label: "Agenda pessoal",
+                    },
+                    {
+                      icon: Repeat,
+                      label: "Trocas de plantão",
+                    },
+                    {
+                      icon: ClipboardList,
+                      label: "Disponibilidade",
+                    },
+                    {
+                      icon: BellRing,
+                      label: "Avisos",
+                    },
+                    {
+                      icon: Smartphone,
+                      label: "App iOS",
+                    },
+                    {
+                      icon: MonitorSmartphone,
+                      label: "Acesso web",
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-2xl border border-[#0F766E]/10 bg-white p-4"
+                    >
+                      <item.icon
+                        size={21}
+                        className="text-[#0F766E]"
+                      />
+
+                      <p className="mt-3 text-xs font-bold">
+                        {item.label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* FLUXO DE TROCA */}
+
+            <div className="mt-10 rounded-[32px] border border-[#D7E8E3] bg-white p-7 md:p-10">
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0F766E]">
+                Exemplo de fluxo
+              </p>
+
+              <h3 className="mt-3 text-2xl font-black tracking-tight">
+                Uma troca de plantão, do início ao fim.
+              </h3>
+
+              <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  {
+                    number: "01",
+                    title: "Oferta",
+                    desc: "O médico anuncia o plantão.",
+                  },
+                  {
+                    number: "02",
+                    title: "Aceite",
+                    desc: "Outro profissional aceita a oferta.",
+                  },
+                  {
+                    number: "03",
+                    title: "Aprovação",
+                    desc: "A coordenação confirma a troca.",
+                  },
+                  {
+                    number: "04",
+                    title: "Atualização",
+                    desc: "A escala é atualizada e os envolvidos são notificados.",
+                  },
+                ].map((step) => (
+                  <div
+                    key={step.number}
+                    className="rounded-[22px] border border-[#D7E8E3] bg-[#F6FBF9] p-5"
+                  >
+                    <span className="text-2xl font-black text-[#0F766E]">
+                      {step.number}
+                    </span>
+
+                    <h4 className="mt-3 font-black">
+                      {step.title}
+                    </h4>
+
+                    <p className="mt-2 text-xs leading-6 text-[#5F706D]">
+                      {step.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* AVISO OPERACIONAL */}
+
+            <div className="mt-6 flex gap-4 rounded-[24px] border border-amber-200 bg-amber-50 p-6">
+              <AlertCircle
+                size={22}
+                className="mt-1 shrink-0 text-amber-600"
+              />
+
+              <div>
+                <h3 className="text-sm font-bold">
+                  Confirmação auxiliar de presença
+                </h3>
+
+                <p className="mt-2 text-xs leading-6 text-[#5F706D]">
+                  Quando habilitada pela unidade contratante,
+                  é um recurso operacional e declaratório de
+                  apoio à gestão. Não substitui controle oficial
+                  de ponto, jornada, frequência, validação
+                  administrativa ou decisão da contratante.
                 </p>
               </div>
-            ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="precos" className="bg-white px-6 pb-20 pt-16">
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            eyebrow="Estrutura comercial"
-            title="Uma proposta compatível com o tamanho do seu serviço."
-            desc="O MedTurn foi pensado para hospitais e grupos que querem estruturar a gestão de escala, comunicação com a equipe médica e fechamento operacional."
-            center
-          />
+        {/* IMPLANTAÇÃO */}
 
-          <div className="mb-10 mt-10 rounded-[28px] border border-[#D7E8E3] bg-[#F6FBF9] p-6 text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#0F766E]">
-              Como o MedTurn se adapta à sua operação
-            </p>
-            <p className="mx-auto mt-3 max-w-3xl text-sm leading-7 text-[#5F706D]">
-              O valor do MedTurn acompanha o tamanho da operação. Uma unidade
-              operacional é cada serviço com escala própria, como anestesia,
-              cirurgia, UTI, pronto-socorro ou uma equipe médica específica.
-              Para grupos com múltiplas frentes, o plano multiunidade reduz o
-              custo proporcional e entrega mais controle para a coordenação.
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            <PricingCard
-              tier="Essencial"
-              price="1.500,00"
-              subtitle="Para 1 unidade operacional"
-              valueLine="Para serviços que querem organizar a escala, centralizar trocas e apoiar a rotina da coordenação."
-              features={[
-                "1 unidade operacional",
-                "Até 100 usuários cadastrados",
-                "Escala digital centralizada",
-                "Trocas com aprovação",
-                "Disponibilidade médica",
-                "Notificações para médicos",
-                "Mensagem do plantão",
-                "Relatórios de apoio ao fechamento",
-                "Suporte comercial padrão",
-              ]}
+        <section
+          id="implantacao"
+          className="scroll-mt-24 border-y border-[#D7E8E3] bg-white px-6 py-20"
+        >
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              eyebrow="Implantação acompanhada"
+              title="Sua operação não precisa parar para evoluir."
+              desc="O MedTurn é configurado a partir da realidade do serviço, com orientação para a coordenação e a equipe médica."
+              center
             />
 
-            <PricingCard
-              tier="Multiunidade"
-              price="4.000,00"
-              subtitle="Para até 3 unidades operacionais"
-              valueLine="Para grupos que precisam padronizar a operação, acompanhar pendências entre unidades e reduzir falhas de comunicação."
-              highlight
-              features={[
-                "Até 3 unidades operacionais",
-                "Até 100 usuários cadastrados por unidade",
-                "Tudo do plano Essencial",
-                "Controle centralizado por unidade operacional",
-                "Pendências multiunidade",
-                "Verificador de conflitos",
-                "Histórico de trocas",
-                "Custo proporcional menor por unidade",
-              ]}
-            />
+            <div className="mt-12 grid gap-5 md:grid-cols-3">
+              <StepCard
+                number="1"
+                title="Conhecemos sua operação"
+                desc="Mapeamos unidades, equipes, escalas, regras e necessidades da coordenação."
+              />
 
-            <PricingCard
-              tier="Enterprise"
-              price="Sob proposta"
-              subtitle="Para grupos maiores e operações personalizadas"
-              valueLine="Para redes ou operações maiores que precisam de implantação assistida, expansão progressiva e proposta ajustada à realidade do serviço."
-              features={[
-                "Mais de 3 unidades operacionais",
-                "Mais de 100 usuários por unidade",
-                "Estrutura comercial personalizada",
-                "Condições por volume",
-                "Acompanhamento institucional",
-                "Possibilidade de expansão progressiva",
-                "Modelo negociado conforme operação",
-              ]}
-            />
-          </div>
+              <StepCard
+                number="2"
+                title="Configuramos o ambiente"
+                desc="Organizamos hospitais, usuários, perfis e unidades operacionais para iniciar a utilização."
+              />
 
-          <p className="mt-8 text-center text-sm text-[#5F706D]">
-            Planos a partir de R$ 1.500 por unidade operacional, com até 100
-            usuários cadastrados e condições especiais para grupos, múltiplas
-            unidades e contratos anuais.
-          </p>
-        </div>
-      </section>
+              <StepCard
+                number="3"
+                title="Acompanhamos a adoção"
+                desc="Orientamos a coordenação e a equipe médica durante a entrada do sistema na rotina."
+              />
+            </div>
 
-      <section className="bg-[#F6FBF9] px-6 py-20">
-        <div className="mx-auto max-w-4xl">
-          <SectionHeading
-            eyebrow="Dúvidas comuns"
-            title="Perguntas frequentes antes da implantação."
-            desc="Alguns pontos importantes para entender como o MedTurn entra na rotina do serviço."
-            center
-          />
+            <div className="mt-8 flex flex-col items-start justify-between gap-6 rounded-[28px] border border-[#0F766E]/15 bg-[#E0FDF8] p-7 md:flex-row md:items-center">
+              <div>
+                <h3 className="text-xl font-black">
+                  Comece com uma unidade. Expanda no seu ritmo.
+                </h3>
 
-          <div className="mt-10 space-y-4">
-            {[
-              {
-                q: "O MedTurn funciona para médicos que não usam iPhone?",
-                a: "Sim. O médico pode acompanhar a rotina pelo app iOS ou acessar a própria conta pelo navegador, em celular, tablet ou computador.",
-              },
-              {
-                q: "O painel da coordenação é pelo navegador?",
-                a: "Sim. A coordenação utiliza um painel web administrativo para acompanhar escala, trocas, pendências, conflitos, avisos e relatórios.",
-              },
-              {
-                q: "O valor é por hospital?",
-                a: "O valor é organizado por unidade operacional. Para grupos com mais de uma unidade, o plano Multiunidade oferece uma condição proporcional melhor.",
-              },
-              {
-                q: "O que é uma unidade operacional?",
-                a: "Unidade operacional é cada serviço, hospital, setor ou frente de escala que funciona com rotina própria de plantões, equipe, coordenação e fechamento. Por exemplo: uma UTI, um pronto-socorro, um serviço de cirurgia ou uma equipe de anestesia.",
-              },
-              {
-                q: "A implantação tem acompanhamento?",
-                a: "Sim. A implantação inclui mapeamento da rotina, configuração inicial do ambiente e orientação para coordenação e equipe médica.",
-              },
-              {
-                q: "A confirmação de presença substitui ponto eletrônico?",
-                a: "Não. Quando habilitada pela unidade contratante, a confirmação auxiliar é apenas um recurso operacional e declaratório de apoio à gestão.",
-              },
-            ].map((item) => (
-              <div
-                key={item.q}
-                className="rounded-[28px] border border-[#D7E8E3] bg-white p-6 shadow-[0_18px_50px_-40px_rgba(15,118,110,0.25)]"
+                <p className="mt-2 max-w-2xl text-sm leading-7 text-[#5F706D]">
+                  Implante o MedTurn em uma unidade operacional,
+                  incorpore o sistema à rotina da equipe
+                  e amplie sua utilização para os demais
+                  serviços do grupo.
+                </p>
+              </div>
+
+              <Link
+                href={commercialHref}
+                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0B4F4A]"
               >
-                <h3 className="text-lg font-black text-[#10201E]">
-                  {item.q}
-                </h3>
-                <p className="mt-3 text-sm leading-7 text-[#5F706D]">
-                  {item.a}
-                </p>
-              </div>
-            ))}
+                Conversar sobre implantação
+                <ArrowRight size={17} />
+              </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="relative overflow-hidden px-6 py-16">
-  <div className="absolute inset-0 -z-10 bg-[#EEF8F5]" />
+        {/* PREÇOS */}
 
-  <div className="mx-auto max-w-5xl">
-    <div className="relative overflow-hidden rounded-[40px] border border-[#0F766E]/20 bg-gradient-to-b from-[#0F766E] to-[#0B4F4A] p-10 text-center shadow-[0_24px_70px_-38px_rgba(15,118,110,0.55)] md:p-20">
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/10 to-transparent" />
-
-      <h2 className="text-3xl font-black tracking-tight text-white md:text-5xl">
-        Dê mais previsibilidade à rotina da coordenação médica.
-      </h2>
-
-      <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-[#D9FFF7]">
-        O MedTurn ajuda sua equipe a trabalhar com uma referência única,
-        acompanhar pendências em tempo real e tomar decisões com mais clareza
-        ao longo do mês.
-      </p>
-
-      <div className="mt-10 flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:justify-center">
-        <Link
-          href="/solicitar-implantacao"
-          className="inline-flex h-14 items-center justify-center rounded-2xl bg-white px-10 text-base font-bold text-[#0B4F4A] shadow-[0_18px_40px_-28px_rgba(255,255,255,0.8)] transition-all duration-300 hover:scale-105 hover:bg-[#E0FDF8]"
+        <section
+          id="precos"
+          className="scroll-mt-24 px-6 py-20 md:py-24"
         >
-          Solicitar proposta para meu serviço
-        </Link>
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              eyebrow="Estrutura comercial"
+              title="Da gestão de um hospital à operação de grandes grupos."
+              desc="Escolha uma estrutura compatível com o tamanho da sua operação, com possibilidade de expansão conforme a necessidade."
+              center
+            />
 
-        <Link
-          href="#precos"
-          className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-10 text-base font-bold text-white backdrop-blur-md transition-all duration-300 hover:bg-white/15"
-        >
-          Ver planos <ArrowRight size={16} />
-        </Link>
-      </div>
+            <div className="mx-auto mt-8 max-w-2xl rounded-[24px] border border-[#D7E8E3] bg-white px-6 py-4 text-center">
+              <p className="text-sm font-bold">
+                O que é uma unidade operacional?
+              </p>
 
-      <p className="mt-8 text-sm text-[#BFF8EA]">
-        Painel administrativo · App iOS · Acesso web · Implantação assistida
-      </p>
-    </div>
-  </div>
-</section>
+              <p className="mt-2 text-sm leading-7 text-[#5F706D]">
+                Cada unidade operacional corresponde a um serviço com escala
+                própria. Anestesia e UTI de um mesmo hospital, por exemplo,
+                representam duas unidades operacionais.
+              </p>
+            </div>
 
-      <footer className="border-t border-[#D7E8E3] bg-[#F6FBF9] px-6 py-12">
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              <PricingCard
+                tier="Essencial"
+                price="1.500,00"
+                subtitle="Para uma unidade operacional"
+                valueLine="Organize a escala e a rotina da coordenação de um serviço."
+                features={[
+                  "1 unidade operacional",
+                  "Até 100 usuários cadastrados",
+                  "Escala digital centralizada",
+                  "Trocas com aprovação",
+                  "Disponibilidade médica",
+                  "Notificações e avisos",
+                  "Mensagem do plantão",
+                  "Relatórios de apoio ao fechamento",
+                  "Suporte ao cliente",
+                ]}
+              />
+
+              <PricingCard
+                tier="Multiunidade"
+                price="4.000,00"
+                subtitle="Para até três unidades operacionais"
+                valueLine="Conecte diferentes serviços e amplie a visibilidade da coordenação."
+                highlight
+                features={[
+                  "Até 3 unidades operacionais",
+                  "Até 100 usuários por unidade",
+                  "Tudo do plano Essencial",
+                  "Controle por unidade operacional",
+                  "Pendências multiunidade",
+                  "Verificador de conflitos",
+                  "Histórico de trocas",
+                ]}
+              />
+
+              <PricingCard
+                tier="Enterprise"
+                price="Sob proposta"
+                subtitle="Para grupos médicos e redes"
+                valueLine="Uma estrutura comercial personalizada para operações maiores e expansão institucional."
+                features={[
+                  "Mais de 3 unidades ou necessidades específicas",
+                  "Limites de usuários personalizados",
+                  "Condições comerciais por volume",
+                  "Implantação acompanhada",
+                  "Acompanhamento institucional",
+                  "Possibilidade de expansão progressiva",
+                ]}
+              />
+            </div>
+
+            <p className="mt-8 text-center text-xs leading-6 text-[#5F706D]">
+              Planos a partir de R$ 1.500 mensais, com condições especiais
+              para grupos médicos, múltiplas unidades e contratos anuais.
+            </p>
+          </div>
+        </section>
+
+        {/* FAQ */}
+
+        <section className="border-y border-[#D7E8E3] bg-white px-6 py-20">
+          <div className="mx-auto max-w-4xl">
+            <SectionHeading
+              eyebrow="Perguntas frequentes"
+              title="Antes de começar."
+              center
+            />
+
+            <div className="mt-10 space-y-3">
+              {[
+                {
+                  q: "O MedTurn atende grupos com vários hospitais?",
+                  a: "Sim. O sistema permite organizar diferentes unidades operacionais, com escalas próprias, acessos definidos e acompanhamento de pendências entre unidades por coordenadores autorizados.",
+                },
+                {
+                  q: "Os médicos precisam utilizar iPhone?",
+                  a: "Não. Além do aplicativo iOS, os médicos podem acessar a própria conta pelo navegador em celulares, tablets e computadores.",
+                },
+                {
+                  q: "Quem aprova as trocas de plantão?",
+                  a: "A confirmação final permanece com a coordenação, após o aceite entre os profissionais envolvidos.",
+                },
+                {
+                  q: "O valor é cobrado por hospital?",
+                  a: "A contratação é organizada por unidade operacional. Um hospital pode ter diferentes serviços com escalas próprias. Grupos maiores podem solicitar condições comerciais personalizadas.",
+                },
+                {
+                  q: "Posso começar com apenas uma unidade?",
+                  a: "Sim. A implantação pode começar em um serviço e ser ampliada progressivamente para outras unidades.",
+                },
+                {
+                  q: "A implantação inclui orientação?",
+                  a: "Sim. O processo contempla o mapeamento da rotina, a configuração inicial do ambiente e a orientação da coordenação e da equipe médica.",
+                },
+                {
+                  q: "A confirmação de presença substitui ponto eletrônico?",
+                  a: "Não. Quando habilitada, é um recurso auxiliar e declaratório de apoio operacional. Não substitui controles oficiais de ponto, jornada ou frequência.",
+                },
+              ].map((item) => (
+                <details
+                  key={item.q}
+                  className="group rounded-[22px] border border-[#D7E8E3] bg-[#F6FBF9] transition-colors open:border-[#0F766E]/25 open:bg-white"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-5 rounded-[22px] p-6 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] md:text-base [&::-webkit-details-marker]:hidden">
+                    {item.q}
+
+                    <span
+                      aria-hidden="true"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E0FDF8] text-lg font-bold text-[#0F766E] transition-transform group-open:rotate-45"
+                    >
+                      +
+                    </span>
+                  </summary>
+
+                  <p className="px-6 pb-6 text-sm leading-7 text-[#5F706D]">
+                    {item.a}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA FINAL */}
+
+        <section className="px-6 py-16 md:py-20">
+          <div className="mx-auto max-w-6xl">
+            <div className="relative isolate overflow-hidden rounded-[40px] border border-[#0F766E]/20 bg-linear-to-b from-[#0F766E] to-[#0B4F4A] px-7 py-14 text-center text-white shadow-[0_24px_70px_-38px_rgba(15,118,110,0.55)] md:px-16 md:py-20">
+              <p className="text-xs font-black uppercase tracking-[0.22em] text-[#7DE8D4]">
+                Conheça o MedTurn
+              </p>
+
+              <h2 className="mx-auto mt-5 max-w-4xl text-3xl font-black leading-tight tracking-tight md:text-5xl">
+                Seu grupo cresceu.
+                <span className="block text-[#7DE8D4]">
+                  Sua gestão pode acompanhar.
+                </span>
+              </h2>
+
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-white/75">
+                Conheça o MedTurn e avalie como a plataforma
+                pode apoiar a coordenação do seu serviço,
+                seja em um hospital ou em toda a operação
+                do grupo.
+              </p>
+
+              <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+                <Link
+                  href={commercialHref}
+                  className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-white px-8 text-sm font-black text-[#0B4F4A] transition-colors hover:bg-[#E0FDF8]"
+                >
+                  Solicitar demonstração
+                  <ArrowRight size={18} />
+                </Link>
+
+                <Link
+                  href="#precos"
+                  className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-white/20 bg-white/5 px-8 text-sm font-bold text-white transition-colors hover:bg-white/15"
+                >
+                  Conhecer os planos
+                </Link>
+              </div>
+
+              <p className="mt-8 text-xs text-white/55">
+                Painel administrativo · App iOS · Acesso web
+                · Implantação acompanhada
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* RODAPÉ */}
+
+      <footer inert={isMenuOpen} className="border-t border-[#D7E8E3] bg-[#F6FBF9] px-6 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 md:flex-row">
-<div className="flex items-center gap-3">
-  <Image
-    src="/medturn-logo-transparent.png"
-    alt="MedTurn"
-    width={44}
-    height={44}
-    className="h-10 w-10 object-contain"
-  />
+          <Link href="/" className="flex items-center gap-3">
+            <Image
+              src="/medturn-logo-transparent.png"
+              alt="MedTurn"
+              width={44}
+              height={44}
+              className="h-10 w-10 object-contain"
+            />
 
-  <div className="flex flex-col leading-none">
-    <span className="text-lg font-black tracking-tighter text-[#10201E]">
-      MED<span className="text-[#0F766E]">TURN</span>
-    </span>
+            <div className="flex flex-col leading-none">
+              <span className="text-lg font-black tracking-tighter">
+                MED
+                <span className="text-[#0F766E]">TURN</span>
+              </span>
 
-    <span className="mt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#5F706D]">
-      Gestão inteligente de plantões
-    </span>
-  </div>
-</div>
+              <span className="mt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#5F706D]">
+                Gestão inteligente de plantões
+              </span>
+            </div>
+          </Link>
 
-          <div className="flex flex-col items-center gap-3 text-center md:items-end">
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-[#5F706D]">
+          <div className="flex flex-col items-center gap-3 md:items-end">
+            <div className="flex flex-wrap justify-center gap-5 text-xs font-medium text-[#5F706D]">
               <Link
                 href="/terms"
-                className="transition-colors hover:text-[#0F766E]"
+                className="hover:text-[#0F766E]"
               >
                 Termos de Uso
               </Link>
 
               <Link
                 href="/privacy"
-                className="transition-colors hover:text-[#0F766E]"
+                className="hover:text-[#0F766E]"
               >
                 Política de Privacidade
               </Link>
+
+              <Link
+                href="/login"
+                className="hover:text-[#0F766E]"
+              >
+                Entrar
+              </Link>
             </div>
 
-            <p className="text-xs text-[#7A8B87]">
-              © 2026 MedTurn Tecnologia Ltda. Todos os direitos reservados.
+            <p className="text-center text-xs text-[#7A8B87]">
+              © 2026 MedTurn Tecnologia Ltda. Todos os direitos
+              reservados.
             </p>
           </div>
         </div>
