@@ -1343,27 +1343,6 @@ export default function MedTurnVitrine() {
                   ))}
                 </div>
 
-                <div className="mt-6 flex gap-3 rounded-[22px] border border-[#7DE8D4]/20 bg-white/[0.04] p-4">
-                  <CheckCircle2
-                    aria-hidden="true"
-                    size={18}
-                    className="mt-0.5 shrink-0 text-[#7DE8D4]"
-                  />
-
-                  <div>
-                    <h3 className="text-sm font-bold text-[#7DE8D4]">
-                      Na prática
-                    </h3>
-
-                    <p className="mt-1 text-sm leading-6 text-white/70">
-                      Um mesmo médico foi escalado para o plantão de terça-feira
-                      à noite em dois hospitais. Com o verificador de conflitos,
-                      a coordenação pode identificar essa sobreposição antes de
-                      finalizar a escala.
-                    </p>
-                  </div>
-                </div>
-
                 <Link
                   href={commercialHref}
                   className="mt-9 inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-[#7DE8D4] px-6 text-sm font-black text-[#061312] transition-colors hover:bg-white"
@@ -1392,39 +1371,39 @@ export default function MedTurnVitrine() {
                   </div>
                 </div>
 
-                <div className="mt-7 grid gap-3 sm:grid-cols-3">
+                <div className="mt-7 grid grid-cols-3">
                   {[
                     "Hospital A",
                     "Hospital B",
                     "Hospital C",
                   ].map((hospital) => (
-                    <div
-                      key={hospital}
-                      className="rounded-[22px] border border-white/10 bg-white/[0.05] p-4 text-center"
-                    >
-                      <CalendarDays
-                        size={24}
-                        className="mx-auto text-[#7DE8D4]"
-                      />
+                    <div key={hospital} className="min-w-0 px-1 sm:px-1.5">
+                      <div className="h-full rounded-[16px] border border-white/10 bg-white/[0.05] px-1 py-3 text-center sm:rounded-[22px] sm:p-4">
+                        <CalendarDays
+                          aria-hidden="true"
+                          className="mx-auto h-5 w-5 text-[#7DE8D4] sm:h-6 sm:w-6"
+                        />
 
-                      <p className="mt-3 text-sm font-bold">
-                        {hospital}
-                      </p>
+                        <p className="mt-2 text-xs font-bold leading-tight sm:text-sm">
+                          {hospital}
+                        </p>
 
-                      <p className="mt-1 text-[10px] text-white/55">
-                        Escala própria
-                      </p>
+                        <p className="mt-1 text-[10px] leading-tight text-white/55">
+                          Escala própria
+                        </p>
+                      </div>
                     </div>
                   ))}
                 </div>
 
                 <div
                   aria-hidden="true"
-                  className="mx-auto flex h-12 w-2/3 justify-between"
+                  className="relative grid h-10 grid-cols-3 text-[#7DE8D4]/65 sm:h-12"
                 >
-                  <div className="h-6 w-px bg-[#7DE8D4]/40" />
-                  <div className="h-12 w-px bg-[#7DE8D4]/40" />
-                  <div className="h-6 w-px bg-[#7DE8D4]/40" />
+                  <div className="absolute inset-x-1/6 top-1/2 h-px bg-current" />
+                  <div className="mx-auto h-1/2 w-px bg-current" />
+                  <div className="mx-auto h-full w-px bg-current" />
+                  <div className="mx-auto h-1/2 w-px bg-current" />
                 </div>
 
                 <div className="rounded-[26px] border border-[#7DE8D4]/30 bg-[#0F766E]/30 p-6 text-center">
@@ -1599,6 +1578,82 @@ export default function MedTurnVitrine() {
                 </div>
               </div>
             </div>
+
+            <section
+              aria-labelledby="telas-app-titulo"
+              className="mt-10 rounded-[32px] border border-[#D7E8E3] bg-white px-4 py-7 sm:px-7 md:p-10"
+            >
+              <div className="px-2 text-center">
+                <h3 id="telas-app-titulo" className="text-2xl font-black tracking-tight">
+                  O MedTurn no iPhone
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-[#5F706D]">
+                  Capturas do app com dados fictícios. Abra uma tela para ver
+                  em tamanho original.
+                </p>
+                <p className="mt-1 text-xs font-semibold text-[#0F766E] md:hidden">
+                  Deslize para ver as outras telas.
+                </p>
+              </div>
+
+              <ul
+                aria-labelledby="telas-app-titulo"
+                tabIndex={0}
+                className="mt-6 flex snap-x snap-proximity gap-4 overflow-x-auto overscroll-x-contain pb-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0F766E] md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:pb-0"
+              >
+                {[
+                  {
+                    src: "/vitrine/app/escala-mensal.png",
+                    title: "Escala mensal",
+                    alt: "Calendário mensal com plantões marcados nas cores de três hospitais.",
+                    desc: "Veja seus plantões de diferentes hospitais na mesma agenda.",
+                  },
+                  {
+                    src: "/vitrine/app/lista-de-plantoes.png",
+                    title: "Lista de plantões",
+                    alt: "Lista de plantões com horários, hospitais e profissionais escalados.",
+                    desc: "Confira os horários e a unidade de cada plantão do dia.",
+                  },
+                  {
+                    src: "/vitrine/app/propostas.png",
+                    title: "Propostas de troca",
+                    alt: "Propostas com os estados pendente, em processo e direcionada ao médico.",
+                    desc: "Acompanhe as ofertas e veja quais aguardam aprovação da coordenação.",
+                  },
+                ].map((screen) => (
+                  <li
+                    key={screen.src}
+                    className="w-[78%] max-w-[15rem] shrink-0 snap-start md:w-full md:max-w-none"
+                  >
+                    <figure className="mx-auto max-w-[15rem]">
+                      <a
+                        href={screen.src}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Ver ${screen.title} em tamanho original, em uma nova aba`}
+                        className="block overflow-hidden rounded-[22px] border border-[#D7E8E3] bg-white shadow-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F766E]"
+                      >
+                        <Image
+                          src={screen.src}
+                          alt={screen.alt}
+                          width={1206}
+                          height={2622}
+                          sizes="(max-width: 375px) 200px, 240px"
+                          className="h-auto w-full"
+                        />
+                      </a>
+
+                      <figcaption className="mt-3 px-1 text-center">
+                        <p className="text-sm font-bold">{screen.title}</p>
+                        <p className="mt-1 text-xs leading-5 text-[#5F706D]">
+                          {screen.desc}
+                        </p>
+                      </figcaption>
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
             {/* FLUXO DE TROCA */}
 
