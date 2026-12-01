@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import VitrineMotionProvider from "./_components/VitrineMotionProvider";
 
+const title = "MedTurn | Gestão de escalas médicas para hospitais";
+const description =
+  "Gerencie escalas médicas, trocas de plantão e conflitos entre hospitais em uma plataforma para coordenações e grupos médicos.";
+const canonicalUrl = "https://www.medturnapp.com/vitrine";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.medturnapp.com"),
-  title: "MedTurn | Gestão de escalas médicas para hospitais e serviços",
-  description:
-    "Conheça o MedTurn, sistema para gestão de escalas médicas, trocas de plantão com aprovação e fechamento financeiro mais organizado para hospitais, coordenações e serviços médicos.",
+  title: { absolute: title },
+  description,
+  alternates: { canonical: canonicalUrl },
   openGraph: {
-    title: "MedTurn | Gestão de escalas médicas para hospitais e serviços",
-    description:
-      "Organize escalas médicas, aprove trocas de plantão com mais segurança e reduza o retrabalho no fechamento financeiro com o MedTurn.",
-    url: "https://www.medturnapp.com/vitrine",
+    title,
+    description,
+    url: canonicalUrl,
     siteName: "MedTurn",
     locale: "pt_BR",
     type: "website",
@@ -25,9 +29,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "MedTurn | Gestão de escalas médicas para hospitais e serviços",
-    description:
-      "Organize escalas médicas, aprove trocas de plantão com mais segurança e reduza o retrabalho no fechamento financeiro com o MedTurn.",
+    title,
+    description,
     images: ["/og-medturn-vitrine.png"],
   },
 };
