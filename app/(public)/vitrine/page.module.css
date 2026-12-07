@@ -233,6 +233,9 @@ h2 + .lead { margin-top: 1.2rem; }
 }
 
 .heroActions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.45rem; margin-top: 1.65rem; }
+.demoInstructions { flex-basis: 100%; max-width: 31rem; font-size: .85rem; line-height: 1.45; }
+.hero .demoInstructions, .closing .demoInstructions { color: #d5e9e0; }
+.mobileNav .demoInstructions { color: var(--muted); }
 .hero .button, .closing .button { color: #062c25; background: var(--mint); }
 .hero .button:hover, .closing .button:hover { background: #b1f7e9; }
 .hero .textLink, .closing .textLink { color: #dbf6ec; }

@@ -4,13 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Menu, Plus, TriangleAlert, X } from "lucide-react";
+import { WHATSAPP_SUPPORT } from "@/lib/support-chat/knowledge";
 import ProductShowcase from "./_components/ProductShowcase";
 import { gsap, registerVitrineGsap, useGSAP } from "./_lib/gsap";
 import styles from "./page.module.css";
 
 registerVitrineGsap();
 
-const commercialHref = "/solicitar-implantacao";
+const proposalHref = "/solicitar-implantacao";
+const demoMessage = "Olá! Sou [nome], do [grupo ou serviço], e gostaria de agendar uma demonstração do MedTurn.";
+const demoHref = `https://wa.me/${WHATSAPP_SUPPORT}?text=${encodeURIComponent(demoMessage)}`;
+const demoInstructions = "Complete a mensagem no WhatsApp e toque em Enviar. A equipe combina o horário depois do envio.";
 
 const navLinks = [
   { href: "#solucao", label: "Solução" },
@@ -303,7 +307,8 @@ export default function MedTurnVitrine() {
           </nav>
           <div className={styles.headerActions}>
             <Link href="/login">Entrar</Link>
-            <Link href={commercialHref} className={styles.button}>Solicitar demonstração</Link>
+            <a href={demoHref} className={styles.button} target="_blank" rel="noopener noreferrer"
+              aria-describedby="demo-hero-instructions" title={demoInstructions}>Agendar demonstração</a>
           </div>
           <button
             ref={menuButtonRef}
@@ -328,7 +333,9 @@ export default function MedTurnVitrine() {
           ))}
           <div className={styles.mobileMenuActions}>
             <Link href="/login" onClick={() => setIsMenuOpen(false)}>Entrar no sistema</Link>
-            <Link href={commercialHref} className={styles.button} onClick={() => setIsMenuOpen(false)}>Solicitar demonstração</Link>
+            <a href={demoHref} className={styles.button} target="_blank" rel="noopener noreferrer"
+              aria-describedby="demo-menu-instructions" onClick={() => setIsMenuOpen(false)}>Agendar demonstração</a>
+            <p id="demo-menu-instructions" className={styles.demoInstructions}>{demoInstructions}</p>
           </div>
         </nav>
       </header>
@@ -361,8 +368,10 @@ export default function MedTurnVitrine() {
               Centralize trocas de plantão, disponibilidades e acompanhe pendências e conflitos entre unidades.
             </p>
             <div className={styles.heroActions + " vitrine-hero-actions"}>
-              <Link href={commercialHref} className={styles.button}>Solicitar demonstração <ArrowRight size={18} aria-hidden="true" /></Link>
+              <a href={demoHref} className={styles.button} target="_blank" rel="noopener noreferrer"
+                aria-describedby="demo-hero-instructions">Agendar demonstração <ArrowRight size={18} aria-hidden="true" /></a>
               <a href="#operacao" className={styles.textLink}>Ver painel da coordenação <ArrowDownRight size={17} aria-hidden="true" /></a>
+              <p id="demo-hero-instructions" className={styles.demoInstructions}>{demoInstructions}</p>
             </div>
           </div>
         </section>
@@ -386,7 +395,7 @@ export default function MedTurnVitrine() {
           </div>
         </section>
 
-        <ProductShowcase commercialHref={commercialHref} />
+        <ProductShowcase commercialHref="#demonstracao" />
 
         <section id="problema" className={styles.challenge} aria-labelledby="desafio-titulo">
           <div className={styles.wrap + " " + styles.split}>
@@ -489,7 +498,7 @@ export default function MedTurnVitrine() {
             <div>
               <h2 id="implantacao-titulo" tabIndex={-1}>Comece com uma unidade.<br />Expanda no seu ritmo.</h2>
               <p className={styles.lead}>Implante o MedTurn em uma unidade operacional, incorpore o sistema à rotina da equipe e amplie sua utilização para os demais serviços do grupo.</p>
-              <Link href={commercialHref} className={styles.textLink}>Conversar sobre implantação <ArrowUpRight size={17} aria-hidden="true" /></Link>
+              <Link href={proposalHref} className={styles.textLink}>Conversar sobre implantação <ArrowUpRight size={17} aria-hidden="true" /></Link>
             </div>
             <ol className={styles.steps}>
               {onboarding.map(({ title, text }, index) => (
@@ -531,7 +540,7 @@ export default function MedTurnVitrine() {
                   </div>
                   <div className={styles.planDesktop}>
                     <PlanBenefits plan={plan} />
-                    <Link href={commercialHref} className={styles.textLink}>Solicitar proposta <ArrowUpRight size={16} aria-hidden="true" /></Link>
+                    <Link href={proposalHref} className={styles.textLink}>Solicitar proposta <ArrowUpRight size={16} aria-hidden="true" /></Link>
                   </div>
                 </div>
               ))}
@@ -541,10 +550,10 @@ export default function MedTurnVitrine() {
                 <details key={plan.id}>
                   <summary>Benefícios do {plan.name}<Plus size={19} aria-hidden="true" /></summary>
                   <PlanBenefits plan={plan} />
-                  <Link href={commercialHref} className={styles.textLink}>Solicitar proposta <ArrowUpRight size={16} aria-hidden="true" /></Link>
+                  <Link href={proposalHref} className={styles.textLink}>Solicitar proposta <ArrowUpRight size={16} aria-hidden="true" /></Link>
                 </details>
               ))}
-              <Link href={commercialHref} className={styles.textLink}>Solicitar proposta <ArrowUpRight size={16} aria-hidden="true" /></Link>
+              <Link href={proposalHref} className={styles.textLink}>Solicitar proposta <ArrowUpRight size={16} aria-hidden="true" /></Link>
             </div>
             <p className={styles.commercialNote}>Planos a partir de R$ 1.190 mensais, com condições especiais para grupos médicos, múltiplas unidades e contratos anuais.</p>
           </div>
@@ -567,15 +576,17 @@ export default function MedTurnVitrine() {
           </div>
         </section>
 
-        <section className={styles.closing} aria-labelledby="cta-titulo">
+        <section id="demonstracao" className={styles.closing} aria-labelledby="cta-titulo">
           <div className={styles.wrap + " " + styles.split}>
             <div>
               <h2 id="cta-titulo">Seu grupo cresceu.<br /><em>Sua gestão pode acompanhar.</em></h2>
               <p className={styles.lead}>Conheça o MedTurn e veja como a plataforma pode apoiar a coordenação de um serviço ou de toda a operação do seu grupo.</p>
             </div>
             <div className={styles.closingActions}>
-              <Link href={commercialHref} className={styles.button}>Solicitar demonstração <ArrowRight size={18} aria-hidden="true" /></Link>
+              <a href={demoHref} className={styles.button} target="_blank" rel="noopener noreferrer"
+                aria-describedby="demo-closing-instructions">Agendar demonstração <ArrowRight size={18} aria-hidden="true" /></a>
               <a href="#precos" className={styles.textLink}>Conhecer os planos <ArrowUpRight size={16} aria-hidden="true" /></a>
+              <p id="demo-closing-instructions" className={styles.demoInstructions}>{demoInstructions}</p>
             </div>
           </div>
         </section>

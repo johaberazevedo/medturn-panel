@@ -5,83 +5,85 @@ import React, { useMemo, useState } from "react";
 export default function SolicitarImplantacaoPage() {
   const [responsavel, setResponsavel] = useState("");
   const [cargo, setCargo] = useState("");
-  const [emailInstitucional, setEmailInstitucional] = useState("");
+  const [emailContato, setEmailContato] = useState("");
   const [telefone, setTelefone] = useState("");
-  const [hospital, setHospital] = useState("");
+  const [organizacao, setOrganizacao] = useState("");
   const [cidade, setCidade] = useState("");
-  const [qtdMedicos, setQtdMedicos] = useState("");
+  const [qtdServicos, setQtdServicos] = useState("");
+  const [qtdProfissionais, setQtdProfissionais] = useState("");
   const [mensagemExtra, setMensagemExtra] = useState("");
-  const [copiado, setCopiado] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
 
-  // ✅ Troque aqui pelo email que vai receber as solicitações
   const supportEmail = "anestplus@outlook.com";
 
   const payload = useMemo(() => {
     const parts = [
-      "Solicitação de implantação do MedTurn (Admin/Hospital)",
+      "Pedido de proposta do MedTurn",
       "",
-      `Responsável: ${responsavel || "-"}`,
-      `Cargo: ${cargo || "-"}`,
-      `E-mail institucional: ${emailInstitucional || "-"}`,
-      `Telefone/WhatsApp (opcional): ${telefone || "-"}`,
+      `Responsável: ${responsavel.trim()}`,
+      `Função: ${cargo.trim()}`,
+      `E-mail de contato: ${emailContato.trim()}`,
+      `Telefone/WhatsApp (opcional): ${telefone.trim() || "-"}`,
       "",
-      `Hospital/Instituição: ${hospital || "-"}`,
-      `Cidade/UF: ${cidade || "-"}`,
-      `Nº aproximado de médicos: ${qtdMedicos || "-"}`,
+      `Grupo médico ou hospital: ${organizacao.trim()}`,
+      `Cidade/UF: ${cidade.trim()}`,
+      `Serviços com escala própria: ${qtdServicos}`,
+      `Profissionais nas escalas (aproximado): ${qtdProfissionais}`,
       "",
       "Observações:",
-      mensagemExtra?.trim() ? mensagemExtra.trim() : "-",
-      "",
-      "Enviei esta solicitação pela página pública de implantação do MedTurn.",
+      mensagemExtra.trim() || "-",
     ];
     return parts.join("\n");
-  }, [responsavel, cargo, emailInstitucional, telefone, hospital, cidade, qtdMedicos, mensagemExtra]);
+  }, [responsavel, cargo, emailContato, telefone, organizacao, cidade, qtdServicos, qtdProfissionais, mensagemExtra]);
 
   const mailtoHref = useMemo(() => {
-    const subject = encodeURIComponent("Solicitação de implantação — MedTurn");
+    const subject = encodeURIComponent("Pedido de proposta — MedTurn");
     const body = encodeURIComponent(payload);
     return `mailto:${supportEmail}?subject=${subject}&body=${body}`;
   }, [payload, supportEmail]);
 
-  async function copiarMensagem() {
+  async function copiarMensagem(form: HTMLFormElement | null) {
+    if (!form?.reportValidity()) return;
     try {
       await navigator.clipboard.writeText(payload);
+      setCopyStatus("copied");
     } catch {
       const ta = document.createElement("textarea");
       ta.value = payload;
       document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
+      try {
+        ta.select();
+        setCopyStatus(document.execCommand("copy") ? "copied" : "error");
+      } catch {
+        setCopyStatus("error");
+      } finally {
+        ta.remove();
+      }
     }
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 1200);
   }
-
-  const podeEnviar =
-    responsavel.trim() &&
-    cargo.trim() &&
-    emailInstitucional.trim() &&
-    hospital.trim() &&
-    cidade.trim();
 
   return (
     <main style={styles.page}>
       <div style={styles.card}>
         <header style={{ marginBottom: 16 }}>
           <div style={styles.badge}>MedTurn</div>
-          <h1 style={styles.title}>Solicitar implantação</h1>
+          <h1 style={styles.title}>Solicitar proposta</h1>
           <p style={styles.subtitle}>
-            O MedTurn é uma plataforma SaaS para gestão de escalas médicas.
-            Qualquer hospital ou instituição de saúde pode solicitar implantação.
-            Preencha abaixo para gerar sua solicitação.
+            Conte como o seu grupo médico ou hospital organiza as escalas. Use os dados abaixo para preparar o pedido de proposta do MedTurn.
           </p>
         </header>
 
-        <section style={styles.form}>
+        <form style={styles.form} onChange={() => {
+          if (copyStatus !== "idle") setCopyStatus("idle");
+        }} onSubmit={(event) => {
+          event.preventDefault();
+          window.location.href = mailtoHref;
+        }}>
           <Field label="Nome do responsável" required>
             <input
               style={styles.input}
+              required
+              pattern={".*\\S.*"}
               value={responsavel}
               onChange={(e) => setResponsavel(e.target.value)}
               placeholder="Ex: Maria Souza"
@@ -89,9 +91,11 @@ export default function SolicitarImplantacaoPage() {
             />
           </Field>
 
-          <Field label="Cargo" required>
+          <Field label="Função" required>
             <input
               style={styles.input}
+              required
+              pattern={".*\\S.*"}
               value={cargo}
               onChange={(e) => setCargo(e.target.value)}
               placeholder="Ex: Coordenação de Escalas / Direção"
@@ -99,12 +103,14 @@ export default function SolicitarImplantacaoPage() {
             />
           </Field>
 
-          <Field label="E-mail institucional" required>
+          <Field label="E-mail de contato do responsável" required>
             <input
               style={styles.input}
-              value={emailInstitucional}
-              onChange={(e) => setEmailInstitucional(e.target.value)}
-              placeholder="ex: coordenacao@hospital.com.br"
+              type="email"
+              required
+              value={emailContato}
+              onChange={(e) => setEmailContato(e.target.value)}
+              placeholder="Ex: responsavel@email.com"
               autoComplete="email"
               inputMode="email"
             />
@@ -121,12 +127,14 @@ export default function SolicitarImplantacaoPage() {
             />
           </Field>
 
-          <Field label="Hospital/Instituição" required>
+          <Field label="Grupo médico ou hospital" required>
             <input
               style={styles.input}
-              value={hospital}
-              onChange={(e) => setHospital(e.target.value)}
-              placeholder="Ex: Hospital Geral"
+              required
+              pattern={".*\\S.*"}
+              value={organizacao}
+              onChange={(e) => setOrganizacao(e.target.value)}
+              placeholder="Ex: Grupo de anestesia ou Hospital Geral"
               autoComplete="organization"
             />
           </Field>
@@ -134,17 +142,37 @@ export default function SolicitarImplantacaoPage() {
           <Field label="Cidade/UF" required>
             <input
               style={styles.input}
+              required
+              pattern={".*\\S.*"}
               value={cidade}
               onChange={(e) => setCidade(e.target.value)}
               placeholder="Ex: Salvador/BA"
             />
           </Field>
 
-          <Field label="Nº aproximado de médicos">
+          <Field label="Quantos serviços têm escala própria?" required>
             <input
               style={styles.input}
-              value={qtdMedicos}
-              onChange={(e) => setQtdMedicos(e.target.value.replace(/[^\d]/g, ""))}
+              type="number"
+              min={1}
+              step={1}
+              required
+              value={qtdServicos}
+              onChange={(e) => setQtdServicos(e.target.value)}
+              placeholder="Ex: 2"
+              inputMode="numeric"
+            />
+          </Field>
+
+          <Field label="Quantos profissionais participam das escalas? (aproximado)" required>
+            <input
+              style={styles.input}
+              type="number"
+              min={1}
+              step={1}
+              required
+              value={qtdProfissionais}
+              onChange={(e) => setQtdProfissionais(e.target.value)}
               placeholder="Ex: 35"
               inputMode="numeric"
             />
@@ -160,41 +188,32 @@ export default function SolicitarImplantacaoPage() {
           </Field>
 
           <div style={styles.actions}>
-            <a
-              href={podeEnviar ? mailtoHref : undefined}
-              onClick={(e) => {
-                if (!podeEnviar) e.preventDefault();
-              }}
-              style={{
-                ...styles.primaryBtn,
-                opacity: podeEnviar ? 1 : 0.5,
-                pointerEvents: podeEnviar ? "auto" : "none",
-              }}
-            >
-              Enviar solicitação por e-mail
-            </a>
+            <button type="submit" style={styles.primaryBtn} aria-describedby="proposal-email-help">
+              Preparar pedido de proposta por e-mail
+            </button>
 
-            <button type="button" onClick={copiarMensagem} style={styles.secondaryBtn}>
+            <button type="button" onClick={(event) => void copiarMensagem(event.currentTarget.form)} style={styles.secondaryBtn}>
               Copiar mensagem
             </button>
           </div>
 
           <div style={styles.helperRow}>
-            {copiado ? (
-              <span style={styles.ok}>Mensagem copiada ✅</span>
-            ) : (
-              <span style={styles.helper}>
-                Dica: se preferir, copie a mensagem e envie por WhatsApp para seu time administrativo.
-              </span>
-            )}
+            <p id="proposal-email-help" style={styles.helper}>
+              O botão abre seu aplicativo de e-mail com o pedido preenchido. Revise e toque em Enviar.
+              Se preferir, copie a mensagem e envie para {supportEmail}.
+            </p>
+            <p role="status" style={styles.ok}>
+              {copyStatus === "copied" && "Mensagem copiada. Cole e envie pelo seu e-mail para concluir o pedido."}
+              {copyStatus === "error" && "Não foi possível copiar. Use o botão para preparar o e-mail."}
+            </p>
           </div>
 
           <hr style={styles.hr} />
 
           <p style={styles.footer}>
-            Após o envio, nossa equipe entra em contato para alinhar implantação, cadastro do hospital e criação dos primeiros administradores.
+            Após receber o pedido, nossa equipe entra em contato para alinhar a proposta e os primeiros passos da implantação.
           </p>
-        </section>
+        </form>
       </div>
     </main>
   );
@@ -283,6 +302,8 @@ const styles: Record<string, React.CSSProperties> = {
     background: "#0a66ff",
     color: "white",
     fontWeight: 800,
+    cursor: "pointer",
+    textWrap: "balance",
     textDecoration: "none",
     border: "1px solid rgba(0,0,0,0.06)",
   },
