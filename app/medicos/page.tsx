@@ -212,25 +212,35 @@ setLoading(false);
   // Cadastro de Novo Médico
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!hospitalId) return;
+
+    const formData = new FormData(event.currentTarget);
+    formData.set('hospitalId', hospitalId);
+
     setIsPending(true);
     setError(null);
     setActionMessage(null);
 
-    const formData = new FormData(event.currentTarget);
-    if (hospitalId) {
-      formData.append('hospitalId', hospitalId);
-    }
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) {
+        setError('Sua sessão expirou. Entre novamente para cadastrar um médico.');
+        return;
+      }
 
-    const result = await registerUser(formData);
-
-    if (result.error) {
-      setError(result.error);
-    } else {
+      const result = await registerUser(formData, session.access_token);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
       setActionMessage('Médico cadastrado e vinculado com sucesso!');
       setShowForm(false);
-      if (hospitalId) await reloadDoctors(hospitalId);
+      await reloadDoctors(hospitalId);
+    } catch {
+      setError('Não foi possível concluir o cadastro. Tente novamente com o mesmo e-mail.');
+    } finally {
+      setIsPending(false);
     }
-    setIsPending(false);
   }
 
   async function handleChangeRole(doctorId: number, newRole: DoctorRow['role']) {

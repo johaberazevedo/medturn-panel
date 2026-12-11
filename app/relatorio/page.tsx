@@ -244,9 +244,18 @@ window.localStorage.setItem('activeHospitalId', hosp.id);
     try {
       setErrorMsg(null);
 
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) {
+        setErrorMsg('Sua sessão expirou. Entre novamente para gerar o PDF.');
+        return;
+      }
+
       const res = await fetch('/api/report/payment-pdf', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify({
           hospitalId,
           hospitalName,
@@ -291,9 +300,18 @@ window.localStorage.setItem('activeHospitalId', hosp.id);
     try {
       setErrorMsg(null);
 
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) {
+        setErrorMsg('Sua sessão expirou. Entre novamente para importar os feriados.');
+        return;
+      }
+
       const res = await fetch('/api/holidays/import-national', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify({ hospitalId, year }),
       });
 

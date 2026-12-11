@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { requireHospitalAdmin } from '@/lib/hospital-admin-access';
 import chromium from '@sparticuz/chromium';
 import puppeteerCore from 'puppeteer-core';
 export const runtime = 'nodejs';
@@ -483,6 +484,9 @@ export async function POST(req: Request) {
     const supabase = createClient(supabaseUrl, serviceRole, {
       auth: { persistSession: false },
     });
+
+    const denied = await requireHospitalAdmin(req, supabase, hospitalId);
+    if (denied) return denied;
 
     // Nome do hospital confiável no server
     let serverHospitalName = body?.hospitalName ?? 'Hospital';
