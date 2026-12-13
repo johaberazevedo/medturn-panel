@@ -260,6 +260,7 @@ setLoading(false);
         is_admin: isAdmin,
       })
       .eq('id', doctorId)
+      .eq('hospital_id', hospitalId)
       .select('id'); // Retorna o ID se o bouncer (RLS) permitir a escrita
 
     if (updateError) {
@@ -379,12 +380,11 @@ if (myRole !== 'admin') {
 
     setLinkingToOther(true);
 
-    // 2. AQUI ENTRA O PATCH (Substituindo o .insert pelo .rpc)
     try {
       const { error: rpcError } = await supabase.rpc('link_doctor_securely', {
+        source_hospital_id: hospitalId,
         target_hospital_id: linkToHospitalId,
         target_user_id: linkingDoctor.users.id,
-        target_role: linkingDoctor.role, // Mantém o mesmo papel atual
       });
 
       if (rpcError) {
