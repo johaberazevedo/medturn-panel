@@ -443,12 +443,13 @@ if (!isAllowed) {
       if (shiftError) throw shiftError;
 
       // 3. (Opcional) Limpa disponibilidade se existir
-      if (request.shift?.date) {
+      if (request.shift?.date && request.shift?.period) {
         await supabase
           .from('availability')
           .delete()
           .eq('user_id', finalDoctorId)
-          .eq('date', request.shift.date);
+          .eq('date', request.shift.date)
+          .eq('period', request.shift.period);
       }
 
       setSuccessMsg('Troca confirmada e escala atualizada com sucesso!');
