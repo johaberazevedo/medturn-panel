@@ -364,12 +364,12 @@ useEffect(() => {
     from_shift_id: shiftId,
     status: 'pendente',
     target_user_id: targetUserId,
-    reason: '__offer_via_disponibilidade__', // ✅ marca origem
+    reason: '__direct_offer__',
   });
 
       if (error) throw error;
       toast.success(`Oferta enviada para ${targetName}!`);
-      toast.info('Agora falta a coordenação confirmar no painel.');
+      toast.info('Aguarde o aceite do médico e a aprovação da coordenação.');
     } catch (err: any) {
       toast.error(err?.message ?? 'Erro ao enviar oferta.');
     }
@@ -637,7 +637,7 @@ useEffect(() => {
           ? 'Colega não está disponível nesse período no intervalo'
           : !iHaveMatch
             ? 'Você não tem plantão casando com essa disponibilidade (data + período)'
-            : 'Oferecer meu plantão (vai direto pra pendente no admin)'
+            : 'Oferecer meu plantão para o colega aceitar'
       }
     >
       {p}
@@ -650,7 +650,7 @@ useEffect(() => {
 </div>
 
 <p className="mt-3 text-[11px] text-slate-500">
-  Após oferecer, <span className="font-bold">aguarde confirmação da coordenação</span>.
+  Após o aceite do médico, <span className="font-bold">a coordenação precisa aprovar a troca</span>.
 </p>
                 </div>
               ))}
