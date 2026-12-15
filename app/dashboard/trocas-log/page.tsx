@@ -272,9 +272,7 @@ export default function TrocasLogPage() {
               handled_by_user_id: r.handled_by_user_id,
               handler_name: normalizeName(
                 handler?.full_name,
-                r.status === 'cancelado' && r.handled_at
-                  ? 'Usuário removido'
-                  : '—'
+                r.handled_at ? 'Não identificado' : '—'
               ),
               requester_user_id: r.requester_user_id,
               requester_name: normalizeName(requester?.full_name),
@@ -492,7 +490,7 @@ const monthScopedRows = useMemo(() => {
                   <InfoItem label="Última atualização" value={formatDateTime(row.updated_at)} />
                 </div>
 
-                {row.status === 'cancelado' && row.handled_at && (
+                {row.handled_at && ['cancelado', 'aprovado', 'rejeitado'].includes(row.status) && (
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     <InfoItem label="Processado por" value={row.handler_name} />
                     <InfoItem label="Processado em" value={formatDateTime(row.handled_at)} />

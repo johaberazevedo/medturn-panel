@@ -480,16 +480,28 @@ if (!isAllowed) {
   async function handleReject() {
     if (!request) return;
     setSaving(true);
+    setErrorMsg(null);
     try {
-      await supabase
+      const { data, error } = await supabase
         .from('shift_swap_requests')
         .update({ status: 'rejeitado' })
-        .eq('id', request.id);
+        .eq('id', request.id)
+        .eq('status', 'pendente')
+        .select('id')
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) {
+        setErrorMsg('Solicitação indisponível ou já processada. Atualize a página.');
+        return;
+      }
       setRequest({ ...request, status: 'rejeitado' });
     } catch (e) {
       console.error(e);
+      setErrorMsg('Não foi possível rejeitar a solicitação. Atualize a página.');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }
 
   if (loading) {

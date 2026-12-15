@@ -338,7 +338,7 @@ async function acceptDirectOffer(req: SwapRequest) {
 
   async function executeAction(
   req: SwapRequest,
-  action: 'pegar' | 'rejeitado' | 'cancelado'
+  action: 'pegar' | 'cancelado'
 ) {
   setProcessingId(req.id);
 
@@ -388,14 +388,30 @@ async function acceptDirectOffer(req: SwapRequest) {
         toast.success('Pedido enviado! Aguardando confirmação da coordenação.');
       }
     } else {
-      const { error } = await supabase
+      if (isAwaitingCoordination(req)) {
+        toast.error('Após o aceite, a decisão cabe à coordenação.');
+        return;
+      }
+
+      const query = supabase
         .from('shift_swap_requests')
-        .update({ status: action })
-        .eq('id', req.id);
+        .update({ status: 'cancelado' })
+        .eq('id', req.id)
+        .eq('requester_user_id', userId)
+        .eq('status', 'pendente');
+
+      const { data, error } = await (isDirectOfferPending(req)
+        ? query.eq('reason', '__direct_offer__')
+        : query.is('target_user_id', null))
+        .select('id')
+        .maybeSingle();
 
       if (error) throw error;
-
-      toast.success('Status atualizado.');
+      if (!data) {
+        toast.error('O anúncio mudou e não pode mais ser removido por aqui.');
+      } else {
+        toast.success('Anúncio removido.');
+      }
     }
 
     await fetchData(userId);
@@ -406,7 +422,7 @@ async function acceptDirectOffer(req: SwapRequest) {
   }
 }
 
-  const handleAction = (req: SwapRequest, action: 'pegar' | 'rejeitado' | 'cancelado') => {
+  const handleAction = (req: SwapRequest, action: 'pegar' | 'cancelado') => {
   if (action === 'pegar') {
     const periodLabelMap: Record<string, string> = {
       manha: 'Manhã',
@@ -594,7 +610,7 @@ async function acceptDirectOffer(req: SwapRequest) {
             : 'Indisponível'}
 </button>
               ) : (
-                req.status === 'pendente' && (
+                req.status === 'pendente' && !isAwaitingCoordination(req) && (
                   <button
                     disabled={!!processingId}
                     onClick={() => handleAction(req, 'cancelado')}
