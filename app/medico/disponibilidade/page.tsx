@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, Suspense, useCallback } from 'react';
+import { useEffect, useState, Suspense, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import { toast, Toaster } from 'sonner';
@@ -47,7 +47,17 @@ function MedicoDisponibilidadeContent() {
 // ✅ NOVO: toggle de visão
 const [viewMode, setViewMode] = useState<ViewMode>('30d');
 
-const [periods, setPeriods] = useState<AvailabilityPeriod[]>([]);
+const [periods, setPeriods] = useState<AvailabilityPeriod[] | null>(null);
+const [savingAvailability, setSavingAvailability] = useState(false);
+const savingRef = useRef(false);
+const readVersion = useRef(0);
+const selection = useRef({ hospitalId, userId, dateStr });
+
+useEffect(() => {
+  selection.current = { hospitalId, userId, dateStr };
+  readVersion.current++;
+  setPeriods(null);
+}, [hospitalId, userId, dateStr]);
 const [dayShifts, setDayShifts] = useState<any[]>([]);
 
 // ✅ NOVO: meus plantões no RANGE do toggle (day/7d/30d)
@@ -86,17 +96,33 @@ function getRange(date: string, mode: ViewMode) {
   return { start: date, end: addDays(date, 29) };
 }
 
-  const loadHospitalData = useCallback(async (hId: string, uId: string, date: string) => {
-  // ✅ disponibilidade do próprio médico continua sendo APENAS do dia selecionado
-  const { data: avail } = await supabase
-  .from('availability')
-  .select('period')
-  .eq('hospital_id', hId)
-  .eq('user_id', uId)
-  .eq('date', date)
-  .is('expires_at', null);
+const loadPeriods = useCallback(async (hId: string, uId: string, date: string) => {
+  const current = selection.current;
+  if (current.hospitalId !== hId || current.userId !== uId || current.dateStr !== date) return;
 
-  setPeriods((avail ?? []).map((r: any) => r.period as AvailabilityPeriod));
+  const version = ++readVersion.current;
+  try {
+    const { data, error } = await supabase
+      .from('availability')
+      .select('period')
+      .eq('hospital_id', hId)
+      .eq('user_id', uId)
+      .eq('date', date)
+      .is('expires_at', null);
+
+    if (error) throw error;
+    if (version === readVersion.current) {
+      setPeriods((data ?? []).map(row => row.period as AvailabilityPeriod));
+    }
+  } catch {
+    if (version === readVersion.current) {
+      toast.error('Não foi possível consultar suas disponibilidades.');
+    }
+  }
+}, []);
+
+const loadHospitalData = useCallback(async (hId: string, uId: string, date: string) => {
+  await loadPeriods(hId, uId, date);
 
   // ✅ meus plantões: NÃO mexer (fica só do dia selecionado)
   const { data: shifts } = await supabase
@@ -107,8 +133,11 @@ function getRange(date: string, mode: ViewMode) {
     .eq('date', date)
     .order('date', { ascending: true });
 
-  setDayShifts(shifts ?? []);
-}, []);
+  const current = selection.current;
+  if (current.hospitalId === hId && current.userId === uId && current.dateStr === date) {
+    setDayShifts(shifts ?? []);
+  }
+}, [loadPeriods]);
 
   const loadColleaguesAvailability = useCallback(async (hId: string, uId: string, date: string, mode: ViewMode) => {
   setLoadingColleagues(true);
@@ -327,29 +356,40 @@ useEffect(() => {
   };
 
   async function handleTogglePeriod(p: AvailabilityPeriod) {
-    if (!hospitalId || !userId || !dateStr) return;
+    if (!hospitalId || !userId || !dateStr || !periods || savingRef.current) return;
     const isRemoving = periods.includes(p);
-    const newPeriods = isRemoving ? periods.filter(x => x !== p) : [...periods, p];
-    setPeriods(newPeriods);
-    
-    if (isRemoving) {
-      toast.info(`Disponibilidade de ${p} removida`);
-    } else {
-      toast.success(`Disponibilidade de ${p} salva!`);
-    }
+    const target = { hospital_id: hospitalId, user_id: userId, date: dateStr, period: p };
+    savingRef.current = true;
+    setSavingAvailability(true);
 
     try {
-      await supabase.from('availability').delete().eq('hospital_id', hospitalId).eq('user_id', userId).eq('date', dateStr);
-      if (newPeriods.length > 0) {
-        await supabase.from('availability').insert(newPeriods.map(period => ({ 
-          hospital_id: hospitalId, 
-          user_id: userId, 
-          date: dateStr, 
-          period 
-        })));
+      if (isRemoving) {
+        const { data, error } = await supabase
+          .from('availability')
+          .delete()
+          .match(target)
+          .select('id');
+
+        if (error) throw error;
+        if (!data?.length) {
+          toast.info('Nenhuma disponibilidade foi removida.');
+          return;
+        }
+        toast.info(`Disponibilidade de ${labelPeriod(p)} removida`);
+      } else {
+        const { error } = await supabase.from('availability').insert(target);
+        if (error) throw error;
+        toast.success(`Disponibilidade de ${labelPeriod(p)} salva!`);
       }
-    } catch (error) {
-      toast.error("Erro ao sincronizar com o servidor.");
+    } catch {
+      toast.error('Não foi possível confirmar a alteração da disponibilidade.');
+    } finally {
+      try {
+        await loadPeriods(hospitalId, userId, dateStr);
+      } finally {
+        savingRef.current = false;
+        setSavingAvailability(false);
+      }
     }
   }
 
@@ -489,11 +529,12 @@ useEffect(() => {
 
           <div className="grid grid-cols-3 gap-3">
             {(['manha', 'tarde', 'noite'] as const).map(p => {
-              const isActive = periods.includes(p);
+              const isActive = periods?.includes(p);
               return (
                 <button
                   key={p}
                   onClick={() => handleTogglePeriod(p)}
+                  disabled={savingAvailability || !dateStr || !periods}
                   className={`flex flex-col items-center justify-center py-4 rounded-2xl border-2 transition-all duration-200 ${
                     isActive ? 'bg-emerald-600 border-emerald-600 text-white shadow-lg scale-105' : 'bg-white border-slate-100 text-slate-400'
                   }`}
