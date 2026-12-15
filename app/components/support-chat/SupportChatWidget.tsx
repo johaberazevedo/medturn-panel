@@ -1,323 +1,226 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
-import { Loader2, Send, X } from "lucide-react";
-import type { SupportProduct } from "@/lib/support-chat/knowledge";
-import type {
-  SupportChatArea,
-  SupportFlow,
-} from "@/lib/support-chat/matcher";
+import {
+  ArrowLeft, ArrowUp, ArrowUpRight, Bell, CalendarDays, Check, ChevronRight,
+  ClipboardCheck, FileText, Loader2, MessageCircle, RefreshCcw, Repeat2,
+  UsersRound, X,
+} from "lucide-react";
+import type { SupportChatArea, SupportChatResult } from "@/lib/support-chat/matcher";
+import type { TopicId } from "@/lib/support-chat/knowledge";
 
-type ChatRole = "assistant" | "user";
+type Turn = { question: string; response: SupportChatResult; solved?: boolean };
 
-type ChatMessage = {
-  id: string;
-  role: ChatRole;
-  content: string;
+const adminShortcuts = [
+  ["Escala", "Escala", CalendarDays],
+  ["Trocas", "Central de pendências", Repeat2],
+  ["Equipe", "Gerenciar médicos", UsersRound],
+  ["Check-in", "Acompanhar presença", ClipboardCheck],
+  ["Relatórios", "Relatórios e PDFs", FileText],
+  ["Avisos", "Enviar aviso", Bell],
+] as const;
+
+const personalShortcuts = [
+  ["Escala", "Escala", CalendarDays],
+  ["Perfil", "Perfil e senha", UsersRound],
+  ["Permissões", "Perfis e permissões", ClipboardCheck],
+  ["Avisos", "Ativar notificações", Bell],
+] as const;
+
+const links: Record<string, string> = {
+  "/dashboard": "Abrir painel", "/login": "Abrir login",
+  "/medico/calendario": "Abrir calendário", "/coordenador/escala": "Consultar escala diária",
+  "/escala": "Abrir escala mensal", "/medicos": "Gerenciar médicos",
+  "/relatorio": "Relatório de pagamento", "/dashboard/trocas-log": "Histórico de trocas",
+  "/checkin": "Abrir check-in", "/conflitos": "Ver conflitos",
+  "/perfil": "Abrir perfil", "/selecionar-hospital": "Selecionar hospital",
+  "/auth/forgot": "Recuperar senha", "/solicitar-acesso": "Solicitar acesso",
+  "/solicitar-implantacao": "Solicitar implantação",
 };
 
-type ChatResponse = {
-  reply: string;
-  product: SupportProduct;
-  intent: string;
-  requiresHandoff: boolean;
-  confidence?: number;
-  matchedTitle?: string;
-  matchedScore?: number;
-  activeFlow?: SupportFlow;
-  collected?: Record<string, string>;
-  supportSummary?: string;
-};
-
-type SupportChatWidgetProps = {
-  area?: SupportChatArea;
-};
-
-const INITIAL_MESSAGE =
-  "Olá! Sou o Assistente MedTurn. Posso te ajudar com escala, plantões, trocas, avisos, check-in, financeiro e painel administrativo. Me diga o que aconteceu.";
-
-const QUICK_ACTIONS = [
-  { label: "Painel", message: "Painel administrativo do MedTurn" },
-  { label: "Escala", message: "Minha escala não aparece" },
-  { label: "Troca de plantão", message: "Troca de plantão" },
-  { label: "Avisos", message: "Enviar aviso administrativo" },
-  { label: "Conflitos", message: "Ver conflitos" },
-  { label: "Financeiro", message: "Relatório de pagamento" },
-  { label: "Médicos", message: "Gerenciar médicos" },
-];
-
-function createMessage(role: ChatRole, content: string): ChatMessage {
-  return {
-    id: `${role}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-    role,
-    content,
-  };
-}
-
-function MessageText({ content }: { content: string }) {
-  return (
-    <div className="space-y-2">
-      {content.split("\n").map((line, index) =>
-        line.trim().length > 0 ? (
-          <p key={`${line}-${index}`}>{line}</p>
-        ) : (
-          <div key={`gap-${index}`} className="h-1" />
-        )
-      )}
-    </div>
-  );
-}
-
-export function SupportChatWidget({ area = "admin" }: SupportChatWidgetProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    createMessage("assistant", INITIAL_MESSAGE),
-  ]);
+export function SupportChatWidget({ area = "admin" }: { area?: SupportChatArea }) {
+  const shortcuts = area === "admin" ? adminShortcuts : personalShortcuts;
+  const questions = area === "admin"
+    ? ["Quem aprovou a troca?", "Como copiar um dia da escala?", "Como gerar o PDF de presença?"]
+    : ["Como vejo a escala?", "Meu hospital não aparece", "Como alterar meu perfil?"];
+  const [open, setOpen] = useState(false);
+  const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
-  const [activeFlow, setActiveFlow] = useState<SupportFlow>("idle");
-  const [collected, setCollected] = useState<Record<string, string>>({});
-  const [isLoading, setIsLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const last = turns.at(-1);
+  const current = last?.response;
+  const box = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const request = useRef<AbortController | null>(null);
 
-  const hasConversation = messages.length > 1;
-
-  const visibleQuickActions = useMemo(() => {
-    if (hasConversation) return QUICK_ACTIONS.slice(0, 4);
-    return QUICK_ACTIONS;
-  }, [hasConversation]);
-
+  useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "end",
-    });
-  }, [messages, isLoading]);
+    if (!open) return;
+    const el = box.current;
+    if (el) {
+      // Na abertura, exibir os primeiros atalhos. Em respostas longas,
+      // preservar o começo da orientação, mesmo com o teclado aberto.
+      const latest = el.querySelector<HTMLElement>("article[data-latest]");
+      const overflow = latest ? latest.getBoundingClientRect().top - el.getBoundingClientRect().top : 0;
+      el.scrollTop = !last ? 0 : error || loading || last.solved
+        ? el.scrollHeight
+        : Math.min(el.scrollHeight, el.scrollTop + overflow - 10);
+    }
+    if (window.matchMedia("(pointer: fine)").matches) field.current?.focus({ preventScroll: true });
+  }, [open, turns, loading, error, last]);
 
-  async function sendMessage(message: string) {
-    const trimmed = message.trim();
-    if (!trimmed || isLoading) return;
+  function close() {
+    setOpen(false);
+    requestAnimationFrame(() => launcher.current?.focus({ preventScroll: true }));
+  }
 
+  function rewind(reset: boolean) {
+    request.current?.abort();
+    request.current = null;
+    setLoading(false);
     setInput("");
     setError("");
-    setIsLoading(true);
-    setMessages((current) => [...current, createMessage("user", trimmed)]);
+    if (reset || !loading) setTurns(prev => reset ? [] : prev.slice(0, -1));
+  }
 
+  async function send(message: string, choice?: TopicId) {
+    const question = message.trim();
+    if (!question || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    const timer = window.setTimeout(() => controller.abort(), 12000);
+    setLoading(true);
+    setError("");
     try {
       const response = await fetch("/api/support-chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
-          message: trimmed,
-          context: {
-            area,
-            activeFlow,
-            collected,
-          },
+          message: question,
+          context: { area, activeFlow: current?.activeFlow, collected: current?.collected, choice },
         }),
       });
-
-      const json = (await response.json()) as ChatResponse | { error?: string };
-
-      if (!response.ok || !("reply" in json)) {
-        throw new Error(
-          "error" in json && json.error
-            ? json.error
-            : "Não foi possível responder agora."
-        );
+      if (!response.ok) throw Error();
+      const result: SupportChatResult = await response.json();
+      if (!result.reply || !Array.isArray(result.suggestions)) throw Error();
+      if (request.current !== controller) return;
+      setTurns(prev => [...prev, { question, response: result }]);
+      setInput("");
+    } catch {
+      if (request.current === controller) {
+        setError("Não consegui responder agora. Confira a conexão e tente novamente.");
       }
-
-      setActiveFlow(json.activeFlow ?? "idle");
-      setCollected(json.collected ?? {});
-      setMessages((current) => [
-        ...current,
-        createMessage("assistant", json.reply),
-      ]);
-    } catch (err) {
-      console.error("[SupportChatWidget] Falha na resposta:", err);
-
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Não foi possível responder agora.";
-      setError(message);
-      setMessages((current) => [
-        ...current,
-        createMessage(
-          "assistant",
-          "Não consegui processar sua mensagem agora. Tente novamente em instantes."
-        ),
-      ]);
     } finally {
-      setIsLoading(false);
-      window.setTimeout(() => inputRef.current?.focus(), 80);
+      clearTimeout(timer);
+      if (request.current === controller) {
+        request.current = null;
+        setLoading(false);
+      }
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent) {
     event.preventDefault();
-    void sendMessage(input);
+    void send(input);
   }
 
   return (
-    <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-[95] sm:right-5">
-      {isOpen ? (
-        <section className="mb-3 flex h-[min(640px,calc(100svh-2rem))] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-[26px] border border-[#40C0A2]/20 bg-white shadow-2xl shadow-zinc-950/20">
-          <header className="relative overflow-hidden border-b border-white/10 bg-slate-950 px-4 py-4 text-white">
-            <div className="absolute inset-x-0 top-0 h-px bg-[#40C0A2]/60" />
-
-            <div className="relative flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-white/12 bg-white shadow-sm">
-                  <Image
-                    src="/medturn-logo-transparent.png"
-                    alt="MedTurn"
-                    width={44}
-                    height={44}
-                    className="h-11 w-11 object-contain"
-                  />
-                </div>
-
-                <div>
-                  <h2 className="text-[15px] font-black tracking-tight">
-                    Assistente MedTurn
-                  </h2>
-                  <p className="mt-0.5 text-xs font-medium text-white/68">
-                    Suporte do painel e app
-                  </p>
-                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#40C0A2]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    Pronto para ajudar
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white"
-                aria-label="Fechar assistente"
-                title="Fechar"
-              >
-                <X size={18} />
-              </button>
-            </div>
-          </header>
-
-          <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 px-4 py-4">
-            {messages.map((message) => {
-              const isAssistant = message.role === "assistant";
-
-              return (
-                <div
-                  key={message.id}
-                  className={`flex gap-2 ${
-                    isAssistant ? "justify-start" : "justify-end"
-                  }`}
-                >
-                  {isAssistant ? (
-                    <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#40C0A2]/20 bg-white shadow-sm">
-                      <Image
-                        src="/medturn-logo-transparent.png"
-                        alt="MedTurn"
-                        width={32}
-                        height={32}
-                        className="h-8 w-8 object-contain"
-                      />
-                    </div>
-                  ) : null}
-
-                  <div
-                    className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-6 shadow-sm ${
-                      isAssistant
-                        ? "border border-zinc-200/90 bg-white text-zinc-700"
-                        : "bg-[#0F766E] text-white shadow-[#0F766E]/10"
-                    }`}
-                  >
-                    <MessageText content={message.content} />
-                  </div>
-                </div>
-              );
-            })}
-
-            {isLoading ? (
-              <div className="flex items-center gap-2 pl-10 text-xs font-bold text-zinc-500">
-                <Loader2 size={14} className="animate-spin" />
-                Respondendo...
-              </div>
-            ) : null}
-
-            <div ref={messagesEndRef} />
-          </div>
-
-          <div className="border-t border-zinc-200 bg-white px-4 py-3">
-            <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-              {visibleQuickActions.map((action) => (
-                <button
-                  key={action.label}
-                  type="button"
-                  onClick={() => void sendMessage(action.message)}
-                  disabled={isLoading}
-                  className="shrink-0 rounded-full border border-[#40C0A2]/20 bg-[#E0FDF8] px-3 py-1.5 text-xs font-bold text-[#0F766E] transition hover:border-[#40C0A2]/45 hover:bg-[#CCFBF1] hover:text-slate-950 disabled:cursor-wait disabled:opacity-60"
-                >
-                  {action.label}
-                </button>
-              ))}
-            </div>
-
-            {error ? (
-              <p className="mb-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-                {error}
-              </p>
-            ) : null}
-
-            <form onSubmit={handleSubmit} className="flex items-center gap-2">
-              <input
-                ref={inputRef}
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                placeholder="Digite sua dúvida..."
-                disabled={isLoading}
-                maxLength={1200}
-                className="min-w-0 flex-1 rounded-2xl border border-zinc-300 bg-white px-3.5 py-3 text-sm font-medium text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-[#40C0A2] focus:ring-2 focus:ring-[#40C0A2]/10 disabled:cursor-wait disabled:opacity-60"
-              />
-              <button
-                type="submit"
-                disabled={isLoading || input.trim().length === 0}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0F766E] text-white shadow-sm transition hover:bg-[#0F5F59] disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label="Enviar mensagem"
-                title="Enviar"
-              >
-                {isLoading ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : (
-                  <Send size={18} />
-                )}
-              </button>
-            </form>
-          </div>
-        </section>
-      ) : null}
-
-      <button
-        type="button"
-        onClick={() => setIsOpen((current) => !current)}
-        className="ml-auto flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-[#40C0A2]/25 bg-white shadow-2xl shadow-zinc-950/20 ring-4 ring-[#0F766E]/8 transition hover:scale-[1.03] hover:ring-[#40C0A2]/18"
-        aria-label={isOpen ? "Minimizar assistente" : "Abrir assistente"}
-        title={isOpen ? "Minimizar assistente" : "Abrir assistente"}
-      >
-        <Image
-          src="/medturn-logo-transparent.png"
-          alt="MedTurn"
-          width={56}
-          height={56}
-          className="h-14 w-14 object-contain p-1.5"
-        />
+    <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-[95] text-left text-slate-900 sm:right-5">
+      <button ref={launcher} type="button" hidden={open} aria-expanded={open}
+        aria-label="Abrir assistente" onClick={() => setOpen(true)}
+        className="h-14 w-14 overflow-hidden rounded-full border border-teal-200 bg-white p-1 shadow-xl ring-4 ring-teal-700/10 transition hover:scale-105">
+        <Image src="/medturn-logo-transparent.png" alt="" width={56} height={56} />
       </button>
+      {open && (
+        <section aria-label="Assistente MedTurn" onKeyDown={e => { if (e.key === "Escape") close(); }}
+          className="flex h-[min(680px,calc(100dvh-2rem-env(safe-area-inset-bottom)))] w-[calc(100vw-2rem)] max-w-[408px] flex-col overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-2xl shadow-slate-950/25">
+          <header className="flex shrink-0 items-center gap-3 bg-slate-950 p-4 text-white">
+            <Image className="rounded-xl bg-white p-1" src="/medturn-logo-transparent.png" alt="" width={42} height={42} />
+            <div className="flex-1">
+              <h2 className="text-[15px] font-bold leading-tight">Assistente MedTurn</h2>
+              <p className="mt-1 text-xs text-teal-200">Ajuda do painel e do app</p>
+            </div>
+            <button type="button" className="rounded-full p-2 hover:bg-white/15" aria-label="Fechar assistente" onClick={close}><X size={20} /></button>
+          </header>
+          {(last || loading) && (
+            <nav aria-label="Conversa" className="flex shrink-0 justify-between border-b border-slate-100 px-3 py-1 text-xs font-bold text-teal-800">
+              <button type="button" className="flex items-center gap-1 p-2" onClick={() => rewind(false)}><ArrowLeft size={15}/>Voltar</button>
+              <button type="button" className="flex items-center gap-1 p-2" onClick={() => rewind(true)}><RefreshCcw size={14}/>Nova conversa</button>
+            </nav>
+          )}
+          <div ref={box} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-slate-50 p-4 text-sm leading-relaxed [overflow-wrap:anywhere]">
+            {!last && (
+              <div>
+                <h3 className="mb-1 text-xl font-bold tracking-tight">Como posso ajudar?</h3>
+                <p className="mb-4 text-slate-600">Escolha um assunto ou escreva sua dúvida.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {shortcuts.map(([label, message, Icon]) => (
+                    <button type="button" disabled={loading} key={label} onClick={() => send(message)}
+                      className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-4 text-[13px] font-bold shadow-sm hover:border-teal-400">
+                      <Icon size={18} className="shrink-0 text-teal-700"/>{label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mb-2 mt-6 text-[11px] font-bold uppercase tracking-widest text-slate-500">Dúvidas frequentes</p>
+                {questions.map(q =>
+                  <button type="button" key={q} disabled={loading} onClick={() => send(q)}
+                    className="flex w-full items-center justify-between border-b border-slate-200 py-2.5 text-left font-semibold text-teal-800 hover:text-teal-600">{q}<ChevronRight size={16}/></button>
+                )}
+              </div>
+            )}
+            <div role="log" aria-label="Mensagens" aria-live="polite" className="space-y-4">
+              {turns.map(({ question, response: r, solved }, i) =>
+                <div key={i} className="space-y-3">
+                  <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-teal-700 px-4 py-2.5 text-white">{question}</p>
+                  <article data-latest={i === turns.length - 1 ? "" : undefined} className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4 shadow-sm">
+                    <h3 className="mb-1 font-bold text-teal-800">{r.matchedTitle}</h3>
+                    <p className="whitespace-pre-line">{r.reply}</p>
+                    {r.href && links[r.href] && <a href={r.href} target="_blank" rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-1 font-bold text-teal-800 underline underline-offset-4">{links[r.href]}<ArrowUpRight size={15}/></a>}
+                    {r.contact && <a href={r.contact} target="_blank" rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-3 py-2 font-bold text-white"><MessageCircle size={16}/>Abrir WhatsApp</a>}
+                  </article>
+                  {solved && <p className="flex items-center gap-1 text-xs font-semibold text-teal-800"><Check size={15}/>Que bom que ajudou! Pode enviar outra dúvida.</p>}
+                </div>
+              )}
+            </div>
+            {current && !last?.solved && !loading && (
+              <div className="flex flex-wrap gap-2">
+                {current.suggestions.map(({id,label}) =>
+                  <button key={id} type="button" onClick={() => send(label,id)}
+                    className="rounded-2xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-900 hover:bg-teal-100">{label}</button>
+                )}
+                {!current.requiresHandoff && current.intent !== "triage" && current.intent !== "fallback" &&
+                  <div className="flex w-full flex-wrap items-center gap-2 text-xs text-slate-600">
+                    Isso ajudou?
+                    <button type="button" className="p-2 font-bold text-teal-800" onClick={() => setTurns(prev => prev.map(t => t === last ? {...t,solved:true} : t))}>Sim</button>
+                    <button type="button" className="py-2 font-bold text-teal-800" onClick={() => send("Não resolveu")}>Não, falar com suporte</button>
+                  </div>}
+              </div>
+            )}
+            {loading && <p role="status" className="flex items-center gap-2 text-slate-600"><Loader2 size={16} className="animate-spin"/>Consultando o guia…</p>}
+            {error && <p role="alert" className="text-red-700">{error}</p>}
+          </div>
+          <footer className="shrink-0 border-t border-slate-200 p-3">
+            <form onSubmit={submit} className="flex gap-2">
+              <input ref={field} aria-label="Sua dúvida" value={input} onChange={e => setInput(e.target.value)}
+                placeholder="Digite sua dúvida…" readOnly={loading} maxLength={1200}
+                className="min-w-0 flex-1 rounded-2xl border border-slate-300 px-3 text-base outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"/>
+              <button type="submit" disabled={loading || !input.trim()} aria-label="Enviar mensagem"
+                className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-700 text-white disabled:bg-slate-300"><ArrowUp size={20}/></button>
+            </form>
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+              <span>Evite senhas e dados de pacientes.</span>
+              <button type="button" disabled={loading} onClick={() => send("Falar com suporte")} className="font-bold text-teal-800">Suporte humano</button>
+            </div>
+          </footer>
+        </section>
+      )}
     </div>
   );
 }
