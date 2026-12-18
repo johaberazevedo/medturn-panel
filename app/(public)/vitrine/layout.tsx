@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
-import VitrineMotionProvider from "./_components/VitrineMotionProvider";
+import type { Metadata, Viewport } from "next";
 
-const title = "MedTurn | Gestão de escalas médicas para hospitais";
+const title = "MedTurn | Gestão inteligente de escalas médicas";
 const description =
-  "Gerencie escalas médicas, trocas de plantão e conflitos entre hospitais em uma plataforma para coordenações e grupos médicos.";
+  "Organize plantões, trocas e produção médica de uma equipe ou de várias unidades. Agende uma demonstração do MedTurn para o seu serviço.";
 const canonicalUrl = "https://www.medturnapp.com/vitrine";
+const preview = "/noprecache/vitrine/v3-1/compartilhar.jpg";
+
+export const viewport: Viewport = { themeColor: "#062d2d", viewportFit: "cover" };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.medturnapp.com"),
@@ -18,27 +20,11 @@ export const metadata: Metadata = {
     siteName: "MedTurn",
     locale: "pt_BR",
     type: "website",
-    images: [
-      {
-        url: "/og-medturn-vitrine.png",
-        width: 1200,
-        height: 630,
-        alt: "MedTurn - Gestão de escalas médicas",
-      },
-    ],
+    images: [{ url: preview, width: 1200, height: 630, alt: title }],
   },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-    images: ["/og-medturn-vitrine.png"],
-  },
+  twitter: { card: "summary_large_image", title, description, images: [preview] },
 };
 
-export default function VitrineLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <VitrineMotionProvider>{children}</VitrineMotionProvider>;
+export default function VitrineLayout({ children }: { children: React.ReactNode }) {
+  return children;
 }
