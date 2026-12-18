@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'; // Adicionado useSearchParams
 import { useEffect, useMemo, useRef, useState, Suspense } from 'react';      // Adicionado Suspense
 import { supabase } from '@/lib/supabaseClient';
+import { capacityIssue, useHospitalLimits } from '@/lib/hospital-limits';
 
 type PeriodKey = 'manha' | 'tarde' | 'noite';
 
@@ -63,11 +64,10 @@ const PERIOD_CONFIG: {
   key: PeriodKey;
   label: string;
   short: string;
-  maxDoctors: number;
 }[] = [
-  { key: 'manha', label: 'MANHÃ', short: 'M', maxDoctors: 8 },
-  { key: 'tarde', label: 'TARDE', short: 'T', maxDoctors: 8 },
-  { key: 'noite', label: 'NOITE', short: 'N', maxDoctors: 4 },
+  { key: 'manha', label: 'MANHÃ', short: 'M' },
+  { key: 'tarde', label: 'TARDE', short: 'T' },
+  { key: 'noite', label: 'NOITE', short: 'N' },
 ];
 
 // 1. Removemos o "export default" e mudamos o nome para Content
@@ -76,6 +76,7 @@ function EscalaMensalContent() {
   const searchParams = useSearchParams(); // 2. Pegamos os parametros da URL
 
   const [hospitalId, setHospitalId] = useState<string | null>(null);
+  const limits = useHospitalLimits(hospitalId);
 const [hospitalName, setHospitalName] = useState<string>('');
 const [userName, setUserName] = useState<string | null>(null);
 const [hospitalShortcuts, setHospitalShortcuts] = useState<HospitalShortcut[]>([]);
@@ -529,13 +530,20 @@ const shiftsByDate = useMemo(() => {
     const cfg = PERIOD_CONFIG.find((p) => p.key === period);
     if (!cfg) return null;
 
-    const max = cfg.maxDoctors;
+    const max = limits?.slots?.[period];
 
     let base =
       'inline-flex items-center gap-1 text-[9px] px-2 py-0.5 rounded-full border ';
     let label = cfg.short;
 
-    if (count === 0) {
+    let title: string | undefined;
+    if (max == null || (max === 0 && count === 0)) {
+      title = max == null ? 'Capacidade indisponível' : 'Sem vagas neste período';
+      base += 'bg-slate-50 text-slate-600 border-slate-200';
+    } else if (limits?.configured && count > max) {
+      title = 'Acima da capacidade do período';
+      base += 'bg-orange-50 text-orange-800 border-orange-300';
+    } else if (count === 0) {
       base += 'bg-red-50 text-red-700 border-red-200';
     } else if (count < max) {
       base += 'bg-amber-50 text-amber-700 border-amber-200';
@@ -544,10 +552,10 @@ const shiftsByDate = useMemo(() => {
     }
 
     return (
-      <span className={base}>
+      <span className={base} title={title}>
         <span>{label}</span>
         <span className="font-semibold">
-          {count}/{max}
+          {count}/{max ?? '—'}
         </span>
       </span>
     );
@@ -641,6 +649,16 @@ const shiftsByDate = useMemo(() => {
         });
       }
 
+      if (rowsToInsert.length === 0) {
+        setCopyError('Nenhum plantão válido para copiar. A escala de destino foi mantida.');
+        return;
+      }
+      const issue = await capacityIssue(hospitalId, rowsToInsert);
+      if (issue) {
+        setCopyError(issue);
+        return;
+      }
+
       const targetStart = new Date(targetYearNum, targetMonthIndex, 1).toISOString().slice(0, 10);
       const targetEnd = new Date(targetYearNum, targetMonthIndex + 1, 0).toISOString().slice(0, 10);
 
@@ -657,21 +675,17 @@ const shiftsByDate = useMemo(() => {
         return;
       }
 
-      if (rowsToInsert.length > 0) {
-        const { error: insertError } = await supabase
-          .from('shifts')
-          .insert(rowsToInsert);
+      const { error: insertError } = await supabase
+        .from('shifts')
+        .insert(rowsToInsert);
 
-        if (insertError) {
-          setCopyError(`Erro ao copiar escala para o mês destino: ${insertError.message}`);
-          setCopyLoading(false);
-          return;
-        }
-
-        setCopySuccess(`Escala copiada com sucesso para ${copyTargetMonth}.`);
-      } else {
-        setCopySuccess('Não havia plantões no mês atual para copiar (ou todos caíram em dias inexistentes no mês destino).');
+      if (insertError) {
+        setCopyError(`Erro ao copiar escala para o mês destino: ${insertError.message}`);
+        setCopyLoading(false);
+        return;
       }
+
+      setCopySuccess(`Escala copiada com sucesso para ${copyTargetMonth}.`);
 
       setYear(targetYearNum);
       setMonth(targetMonthIndex);
@@ -806,6 +820,11 @@ onClick={() => {
         </header>
 
         <main className="max-w-[1500px] mx-auto w-full p-6 space-y-5">
+          {limits?.notice && (
+            <p role="status" className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
+              {limits.notice}
+            </p>
+          )}
           {hospitalShortcuts.length > 1 && (
             <div className="xl:hidden rounded-[28px] border border-slate-100 bg-white px-4 py-3 shadow-sm overflow-x-auto">
               <div className="flex gap-2 min-w-max">

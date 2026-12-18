@@ -137,7 +137,7 @@ const rules: Rule[] = [
   ["edicao", /edit.*medico.*escala|alter.*medico.*escala/],
   ["chefia", /chefi|chefe|etiqueta|badge|\bferi\b/],
   ["editar", /editar|adicion|retir|alterar|remov|limpar|substituir|salvar/, /escala|turno|dia|plantao|vaga/],
-  ["contagem", /contage|cores|8 vagas|numeros na escala/],
+  ["contagem", /contage|cores|\b\d+ vagas?\b|numeros na escala|quantas vagas|limite de vagas|capacidade (?:da escala|da unidade|do periodo|por periodo)|vagas por (?:periodo|turno)/],
   ["agenda", /meus plantao|minha escala|quem trabalha comigo|minha agenda|meu plantao/],
   ["calendario", /calendario|oportunidades|horario.*turno|noturno/],
   ["inicio", /inicio do medico|inicial do medico|painel do medico/],
@@ -213,7 +213,9 @@ export function getSupportReply(rawMessage: string, context?: SupportChatContext
     id = last;
     reply = topics[id].answer;
   } else {
-    const direct = match(rules,text);
+    const matched = match(rules,text);
+    const hasCounter = /\b[MTN]\s*\d+\s*\/\s*(?:\d+\b|—)/i.test(rawMessage);
+    const direct = hasCounter && (!matched || matched === "escala") ? "contagem" : matched;
     const follow = previous && text.split(" ").length <= 8
       ? match(followUps[previous] ?? [], text) : undefined;
     // Uma pergunta completa sobre outro assunto pode interromper a conversa.

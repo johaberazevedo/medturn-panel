@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, Suspense } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { capacityIssue, useHospitalLimits } from "@/lib/hospital-limits";
 
 type DoctorOption = {
   id: string;
@@ -55,11 +56,10 @@ const ADMIN_CANCEL_CONFIRMATION = "CANCELAR ANUNCIO DO PLANTAO";
 const PERIODS: {
   key: PeriodKey;
   label: string;
-  maxDoctors: number;
 }[] = [
-  { key: "manha", label: "Manhã", maxDoctors: 8 },
-  { key: "tarde", label: "Tarde", maxDoctors: 8 },
-  { key: "noite", label: "Noite", maxDoctors: 4 },
+  { key: "manha", label: "Manhã" },
+  { key: "tarde", label: "Tarde" },
+  { key: "noite", label: "Noite" },
 ];
 
 function isAllowedPeriod(period: string): period is PeriodKey {
@@ -73,6 +73,7 @@ function EditarPlantaoContent() {
   const dateParam = searchParams.get("date");
 
   const [hospitalId, setHospitalId] = useState<string | null>(null);
+  const limits = useHospitalLimits(hospitalId);
   const [hospitalName, setHospitalName] = useState<string>("Hospital");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -193,7 +194,6 @@ function EditarPlantaoContent() {
     window.localStorage.setItem(scopedKey, hosp.id);
     window.localStorage.setItem("activeHospitalId", hosp.id);
 
-    setHospitalId(hosp.id);
     setHospitalName(hosp.name ?? "Hospital");
 
     return hosp.id as string;
@@ -476,6 +476,7 @@ function EditarPlantaoContent() {
       }
 
       // 🔓 Só chega aqui se for admin
+      setHospitalId(hospital_id);
       await loadDoctors(hospital_id);
       await loadShiftsForDay(hospital_id);
       await loadAvailabilityForDay(hospital_id);
@@ -599,18 +600,18 @@ function EditarPlantaoContent() {
       ]);
     };
 
-    const config = PERIODS.find((p) => p.key === period);
-    if (!config) return;
+    const max = limits?.slots?.[period];
+    if (max == null || max === 0) return;
 
     switch (period) {
       case "manha":
-        addTo(manhaDoctors, setManhaDoctors, config.maxDoctors);
+        addTo(manhaDoctors, setManhaDoctors, max);
         break;
       case "tarde":
-        addTo(tardeDoctors, setTardeDoctors, config.maxDoctors);
+        addTo(tardeDoctors, setTardeDoctors, max);
         break;
       case "noite":
-        addTo(noiteDoctors, setNoiteDoctors, config.maxDoctors);
+        addTo(noiteDoctors, setNoiteDoctors, max);
         break;
     }
   }
@@ -897,6 +898,9 @@ function EditarPlantaoContent() {
       );
     }
 
+    const issue = await capacityIssue(hospitalId, desired);
+    if (issue) throw new Error(issue);
+
     for (const r of desired) {
       const k = key({ period: r.period, doctor_user_id: r.doctor_user_id });
 
@@ -1069,6 +1073,11 @@ function EditarPlantaoContent() {
       </header>
 
       <main className="mx-auto max-w-[1500px] px-6 py-6 space-y-5">
+        {limits?.notice && (
+          <p role="status" className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
+            {limits.notice}
+          </p>
+        )}
         {errorMsg && (
           <div className="rounded-[28px] border border-red-100 bg-red-50 px-5 py-4 text-sm text-red-700">
             {errorMsg}
@@ -1093,6 +1102,8 @@ function EditarPlantaoContent() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {PERIODS.map((p) => {
             const state = periodStateMap[p.key];
+            const max = limits?.slots?.[p.key];
+            const atLimit = limits?.configured && max != null && state.values.length >= max;
 
             return (
               <section
@@ -1115,12 +1126,19 @@ function EditarPlantaoContent() {
                   </div>
 
                   <span className="rounded-2xl bg-slate-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500">
-                    Máx. {p.maxDoctors}
+                    Máx. {max ?? "—"}
                   </span>
                 </div>
 
                 <div className="flex flex-col gap-2.5">
+                  {max === 0 && state.values.every((slot) => !slot.userId && slot.shiftId === null) && (
+                    <p className="text-sm text-slate-500">Sem vagas contratadas neste período.</p>
+                  )}
                   {state.values.map((slot, index) => {
+                    // O editor inicia períodos vazios com uma linha provisória.
+                    if ((max == null || max === 0) && slot.shiftId === null && !slot.userId) {
+                      return null;
+                    }
                     const isProtected =
                       slot.shiftId !== null &&
                       protectedShiftIds.has(slot.shiftId);
@@ -1294,8 +1312,9 @@ function EditarPlantaoContent() {
 
                 <button
                   type="button"
+                  disabled={max == null || atLimit}
                   onClick={() => handleAddDoctor(p.key)}
-                  className="mt-4 w-full rounded-2xl border border-dashed border-slate-300 bg-white py-3 text-xs font-black uppercase tracking-wider text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
+                  className={`mt-4 w-full rounded-2xl border border-dashed border-slate-300 bg-white py-3 text-xs font-black uppercase tracking-wider text-slate-500 transition hover:bg-slate-50 hover:text-slate-700${atLimit ? " disabled:cursor-not-allowed disabled:opacity-50" : ""}`}
                 >
                   + Adicionar vaga
                 </button>
@@ -1364,6 +1383,11 @@ function EditarPlantaoContent() {
   );
 }
 
+function EditorPorUnidade() {
+  const params = useSearchParams();
+  return <EditarPlantaoContent key={params.get("hospitalId")} />;
+}
+
 export default function EditarPlantaoPage() {
   return (
     <Suspense
@@ -1377,7 +1401,7 @@ export default function EditarPlantaoPage() {
         </div>
       }
     >
-      <EditarPlantaoContent />
+      <EditorPorUnidade />
     </Suspense>
   );
 }

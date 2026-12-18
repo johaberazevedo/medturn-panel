@@ -49,6 +49,7 @@ export default function MedicosPage() {
   const [linkingDoctor, setLinkingDoctor] = useState<DoctorRow | null>(null);
   const [linkToHospitalId, setLinkToHospitalId] = useState<string>('');
   const [linkingToOther, setLinkingToOther] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   // =========================
   // IMPORTAR MÉDICOS (NOVO)
@@ -351,6 +352,7 @@ setLoading(false);
   function openLinkModal(doctor: DoctorRow) {
     setLinkingDoctor(doctor);
     setLinkToHospitalId('');
+    setLinkError(null);
     setError(null);
     setActionMessage(null);
   }
@@ -359,22 +361,22 @@ setLoading(false);
     // 1. Validações iniciais (Mantidas iguais)
     if (!hospitalId || !linkingDoctor?.users?.id) return;
 
-    setError(null);
+    setLinkError(null);
     setActionMessage(null);
 
     // Só admin pode vincular
-if (myRole !== 'admin') {
-  setError('Apenas Administrador pode vincular médicos em outro hospital.');
-  return;
-}
+    if (myRole !== 'admin') {
+      setLinkError('Apenas Administrador pode vincular médicos em outro hospital.');
+      return;
+    }
 
     if (!linkToHospitalId) {
-      setError('Selecione o hospital destino.');
+      setLinkError('Selecione o hospital destino.');
       return;
     }
 
     if (linkToHospitalId === hospitalId) {
-      setError('Escolha um hospital destino diferente do hospital atual.');
+      setLinkError('Escolha um hospital destino diferente do hospital atual.');
       return;
     }
 
@@ -388,16 +390,25 @@ if (myRole !== 'admin') {
       });
 
       if (rpcError) {
-        const msg = (rpcError as any)?.message ?? 'Erro ao vincular.';
+        if (rpcError.code === 'P3102') {
+          setLinkError('A unidade de destino atingiu o limite de profissionais contratados. Solicite uma ampliação ao MedTurn.');
+          return;
+        }
+        if (rpcError.code === 'P3103') {
+          setLinkError('Não foi possível concluir o vínculo. Entre em contato com o suporte do MedTurn.');
+          return;
+        }
+
+        const msg = rpcError.message ?? 'Erro ao vincular.';
         const lower = String(msg).toLowerCase();
 
         // Tratamento para duplicidade
         if (lower.includes('duplicate') || lower.includes('unique') || lower.includes('violate')) {
-          setError('Esse médico já está vinculado ao hospital destino.');
+          setLinkError('Esse médico já está vinculado ao hospital destino.');
           return;
         }
 
-        setError('Não foi possível vincular: ' + msg);
+        setLinkError('Não foi possível vincular: ' + msg);
         return;
       }
 
@@ -409,7 +420,7 @@ if (myRole !== 'admin') {
       setLinkingDoctor(null);
       setLinkToHospitalId('');
     } catch (err: any) {
-      setError('Erro inesperado: ' + (err.message || String(err)));
+      setLinkError('Erro inesperado: ' + (err.message || String(err)));
     } finally {
       setLinkingToOther(false);
     }
@@ -491,7 +502,7 @@ if (myRole !== 'admin') {
       {/* MODAL: VINCULAR EM OUTRO HOSPITAL */}
       {linkingDoctor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[34px] bg-white p-6 shadow-xl">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[34px] bg-white p-6 shadow-xl">
             <p className="text-[10px] font-black uppercase tracking-widest text-[#40C0A2]">
               Multihospital
             </p>
@@ -513,7 +524,10 @@ if (myRole !== 'admin') {
 
             <select
               value={linkToHospitalId}
-              onChange={(e) => setLinkToHospitalId(e.target.value)}
+              onChange={(e) => {
+                setLinkToHospitalId(e.target.value);
+                setLinkError(null);
+              }}
               className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 outline-none focus:border-[#40C0A2]"
               disabled={linkingToOther}
             >
@@ -526,6 +540,12 @@ if (myRole !== 'admin') {
                   </option>
                 ))}
             </select>
+
+            {linkError && (
+              <p role="alert" className="mt-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {linkError}
+              </p>
+            )}
 
             <div className="flex justify-end gap-2 pt-5">
               <button

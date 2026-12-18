@@ -109,6 +109,15 @@ export async function registerUser(formData: FormData, accessToken: string) {
       role: 'doctor',
       is_admin: false,
     }, { onConflict: 'hospital_id,user_id', ignoreDuplicates: true });
+    if (linkError?.code === 'P3102' || linkError?.code === 'P3103') {
+      const status = createError
+        ? 'O profissional não foi vinculado.'
+        : 'A conta foi criada, mas o profissional não foi vinculado.';
+      const guidance = linkError.code === 'P3102'
+        ? 'Esta unidade atingiu o limite de profissionais contratados. Solicite uma ampliação ao MedTurn e tente novamente com o mesmo e-mail quando houver vaga.'
+        : 'Entre em contato com o suporte do MedTurn antes de tentar novamente com o mesmo e-mail.';
+      return { error: `${status} ${guidance}` };
+    }
     if (linkError) throw linkError;
 
     revalidatePath('/medicos');

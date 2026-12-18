@@ -287,7 +287,7 @@ export const topics = {
   contagem: {
     intent: "medturn_admin_schedule", title: "Contagens de vagas", href: "/escala",
     related: ["editar"],
-    answer: "M, T e N indicam manhã, tarde e noite. T 2/8 significa duas atribuições para oito vagas de referência. As referências são 8, 8 e 4. Confira a necessidade real com a unidade.",
+    answer: "M, T e N indicam manhã, tarde e noite. T 2/6 significa que há dois registros à tarde para uma capacidade de seis vagas. A capacidade varia por unidade e vale separadamente para cada período. 0/0 indica um período sem vagas. Um traço no lugar do limite indica que a referência está indisponível. Se o primeiro número for maior que o segundo, confira a escala com a administração.",
   },
   editar: {
     intent: "medturn_admin_edit_schedule", title: "Editar o dia", href: "/escala",
